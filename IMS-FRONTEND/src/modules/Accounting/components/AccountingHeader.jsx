@@ -1,28 +1,20 @@
 import { FileText, Plus } from 'lucide-react'
+import PageHeader from '../../../components/common/PageHeader'
 
 export default function AccountingHeader({ canCreate, onToggleForm }) {
   return (
-    <div className="page-header">
-      <div className="page-title">
-        <div className="page-title__icon">
-          <FileText size={20} />
-        </div>
-        <div>
-          <h1>Accounting</h1>
-          <p className="page-subtitle">
-            Create sales and purchase invoices with a single finance workflow.
-          </p>
-        </div>
-      </div>
-
-      {canCreate ? (
-        <div className="page-header__actions">
+    <PageHeader
+      icon={FileText}
+      title="Accounting"
+      description="Create invoices, track payments, and review finance documents."
+      actions={
+        canCreate ? (
           <button type="button" className="button button-primary" onClick={onToggleForm}>
             <Plus size={16} />
             Add Invoice
           </button>
-        </div>
-      ) : null}
-    </div>
+        ) : null
+      }
+    />
   )
 }

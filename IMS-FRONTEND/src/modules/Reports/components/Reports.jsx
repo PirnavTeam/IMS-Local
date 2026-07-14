@@ -3,6 +3,8 @@ import {
   getLowStockProducts,
   getMonthlyTransactionData,
 } from '../../../utils/helpers'
+import { BarChart3 } from 'lucide-react'
+import PageHeader from '../../../components/common/PageHeader'
 
 import StatsCards from './StatsCards'
 import TransactionChart from './TransactionChart'
@@ -37,14 +39,11 @@ export default function Reports({ data }) {
 
   return (
     <div className="page reports-page">
-      <div className="page-header">
-        <div className="page-title">
-          <h1>Reports</h1>
-          <p className="page-subtitle">
-            Review summary figures and stock alerts.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        icon={BarChart3}
+        title="Reports"
+        description="Review summary figures and stock alerts."
+      />
 
       <StatsCards stats={statsData} formatCurrency={formatCurrency} />
 

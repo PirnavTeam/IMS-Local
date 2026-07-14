@@ -23,7 +23,15 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'react-hooks/set-state-in-effect': 'off',
+      'no-unused-vars': [
+        'error',
+        {
+          varsIgnorePattern: '^([A-Z_]|Icon$)',
+          argsIgnorePattern: '^(_|Icon$)',
+          caughtErrors: 'none',
+        },
+      ],
     },
   },
 ])

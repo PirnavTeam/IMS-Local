@@ -1,13 +1,23 @@
+import { useCallback, useEffect } from 'react'
 import { BrowserRouter } from 'react-router-dom'
+import { getCustomers } from './api/customersApi'
+import { getProductCatalog, normalizeProduct } from './api/productApi'
+import { getStockMovements, getStockRegister, STOCK_DATA_UPDATED_EVENT } from './api/stockApi'
+import { getSuppliers } from './api/suppliersApi'
+import { getWarehouses } from './api/warehousesApi'
+import { getUsers } from './api/usersApi.js'
 import customersData from './data/customers.json'
 import productsData from './data/products.json'
 import rolesData from './data/roles.json'
 import stockData from './data/stock.json'
 import suppliersData from './data/suppliers.json'
 import usersData from './data/users.json'
+
+import AppNetworkStatus from './components/common/AppNetworkStatus'
 import ToastViewport from './components/common/ToastViewport'
-import { AuthProvider } from './hooks/useAuth'
+import { AuthProvider, useAuth } from './hooks/useAuth'
 import { useLocalStorage } from './hooks/useLocalStorage'
+import { useResponsiveTableLabels } from './hooks/useResponsiveTableLabels'
 import AppRoutes from './routes/AppRoutes'
 import {
   adjustStockQuantity,
@@ -27,6 +37,8 @@ import {
   syncProductsWithStock,
   upsertById,
 } from './utils/helpers'
+
+const PRODUCT_CATALOG_UPDATED_EVENT = 'ims:product-catalog-updated'
 
 const initialData = buildInitialState({
   products: productsData,
@@ -76,6 +88,168 @@ function createQuickSku(value) {
   return cleanValue || createId('SKU')
 }
 
+function buildStockFromProducts(products, warehouses, currentStock) {
+  if (!products.length) {
+    return currentStock
+  }
+
+  return products.map((product) => {
+    const existingStock = currentStock.find(
+      (item) => String(item.productId) === String(product.id),
+    )
+    const warehouse =
+      warehouses.find((item) => String(item.id) === String(product.warehouseId)) ??
+      warehouses[0] ??
+      null
+
+    return {
+      id: existingStock?.id ?? `STK-${product.id}`,
+      productId: product.id,
+      productName: product.name,
+      productImage: product.image || product.imageUrl || '',
+      sku: product.sku,
+      warehouseId: product.warehouseId || warehouse?.id || '',
+      warehouseName: product.warehouseName || warehouse?.name || '',
+      availableQty: Number(product.stock) || 0,
+      reservedQty: Number(existingStock?.reservedQty) || 0,
+      reorderLevel: Number(product.reorderLevel) || 0,
+      lastUpdated: product.updatedAt || product.createdAt || getToday(),
+    }
+  })
+}
+
+function ApiDataBootstrap({ onDataLoaded }) {
+  const { isAuthenticated } = useAuth()
+
+  useEffect(() => {
+    console.log("BOOTSTRAP RUN");
+    if (!isAuthenticated) {
+      return undefined
+    }
+
+    let isMounted = true
+
+    async function loadApiData() {
+      const [
+  catalogResponse,
+  suppliersResponse,
+  warehousesResponse,
+  customersResponse,
+  stockResponse,
+  stockMovementsResponse,
+  usersResponse,
+] =
+        await Promise.all([
+  getProductCatalog(),
+  getSuppliers(),
+  getWarehouses(),
+  getCustomers(),
+  getStockRegister(),
+  getStockMovements(),
+  getUsers(),
+])
+
+      if (!isMounted) {
+        return
+      }
+
+      onDataLoaded({
+        products: catalogResponse.success ? catalogResponse.data ?? [] : null,
+        suppliers: suppliersResponse.success ? suppliersResponse.data ?? [] : null,
+        warehouses: warehousesResponse.success ? warehousesResponse.data ?? [] : null,
+        customers: customersResponse.success ? customersResponse.data ?? [] : null,
+        stock: stockResponse.success ? stockResponse.data ?? [] : null,
+        stockMovements: stockMovementsResponse.success ? stockMovementsResponse.data ?? [] : null,
+        users: usersResponse.success ? usersResponse.data ?? [] : [],
+      })
+    }
+
+    async function syncPermissionsFromServer() {
+      try {
+        const rawToken = localStorage.getItem("ims-auth-token")
+        let token = ""
+        if (rawToken) {
+          try {
+            const parsed = JSON.parse(rawToken)
+            token = typeof parsed === "string" ? parsed : rawToken
+          } catch {
+            token = rawToken
+          }
+        }
+        const headers = {
+          "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "true",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        }
+
+        const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
+        const rolesRes = await fetch(`${apiBaseUrl}/Permissions/roles`, { headers })
+        if (!rolesRes.ok) return
+
+        const rolesData = await rolesRes.json()
+        const rolesList = Array.isArray(rolesData)
+          ? rolesData
+          : Array.isArray(rolesData?.data)
+            ? rolesData.data
+            : Array.isArray(rolesData?.roles)
+              ? rolesData.roles
+              : []
+
+        if (!rolesList.length) return
+
+        const updatedRoles = []
+        for (const role of rolesList) {
+          const roleId = role.id || role.roleId || role.permissionRoleId
+          const roleName = String(role.name || role.roleName || role.role || role.title || "").trim()
+          if (!roleId || !roleName) continue
+
+          const permRes = await fetch(`${apiBaseUrl}/Permissions/role/${roleId}`, { headers })
+          if (!permRes.ok) continue
+
+          const permData = await permRes.json()
+          const permissionList = permData.permissions ?? permData.data?.permissions ?? []
+
+          const permissionsObj = {}
+          permissionList.forEach((item) => {
+            const list = []
+            if (item.canView) list.push('view')
+            if (item.canAdd) list.push('create')
+            if (item.canEdit) list.push('edit')
+            if (item.canDelete) list.push('delete')
+            permissionsObj[item.moduleKey] = list
+          })
+
+          updatedRoles.push({
+            id: roleId,
+            name: roleName,
+            permissions: permissionsObj,
+          })
+        }
+
+        if (updatedRoles.length > 0 && isMounted) {
+          localStorage.setItem('roles', JSON.stringify(updatedRoles))
+          window.dispatchEvent(new Event('ims-roles-updated'))
+        }
+      } catch (e) {
+        console.warn("Failed to sync permissions from server:", e)
+      }
+    }
+
+    loadApiData()
+    syncPermissionsFromServer()
+    window.addEventListener(PRODUCT_CATALOG_UPDATED_EVENT, loadApiData)
+    window.addEventListener(STOCK_DATA_UPDATED_EVENT, loadApiData)
+
+    return () => {
+      isMounted = false
+      window.removeEventListener(PRODUCT_CATALOG_UPDATED_EVENT, loadApiData)
+      window.removeEventListener(STOCK_DATA_UPDATED_EVENT, loadApiData)
+    }
+  }, [isAuthenticated, onDataLoaded])
+
+  return null
+}
+
 function buildSystemNotification({
   title,
   message,
@@ -93,8 +267,28 @@ function buildSystemNotification({
 }
 
 function App() {
+  useResponsiveTableLabels()
+
   const [users, setUsers] = useLocalStorage('users', usersData)
   const [roles, setRoles] = useLocalStorage('roles', rolesData)
+
+  useEffect(() => {
+    function handleRolesUpdated() {
+      const stored = localStorage.getItem('roles')
+      if (stored) {
+        try {
+          setRoles(JSON.parse(stored))
+        } catch (e) {
+          console.error(e)
+        }
+      }
+    }
+    window.addEventListener('ims-roles-updated', handleRolesUpdated)
+    return () => {
+      window.removeEventListener('ims-roles-updated', handleRolesUpdated)
+    }
+  }, [setRoles])
+
   const [otpData, setOtpData] = useLocalStorage('otpData', null)
   const [data, setData] = useLocalStorage('ims-frontend-data', initialData)
   const appData = finalizeState(getSafeState(data, users, roles))
@@ -439,6 +633,8 @@ function App() {
           id: createId('MOV'),
           productId: values.productId,
           productName: product?.name ?? '',
+          productImage: product?.image || product?.imageUrl || '',
+          sku: product?.sku || '',
           warehouseId: values.warehouseId,
           warehouseName: warehouse?.name ?? '',
           type: values.type,
@@ -1316,6 +1512,52 @@ function App() {
     },
   }
 
+  const handleApiDataLoaded = useCallback((payload) => {
+    setData((currentValue) => {
+      const safeValue = getSafeState(currentValue, users, roles)
+      const nextSuppliers = Array.isArray(payload.suppliers)
+        ? payload.suppliers
+        : safeValue.suppliers
+      const nextWarehouses = Array.isArray(payload.warehouses)
+        ? payload.warehouses
+        : safeValue.warehouses
+      const nextCustomers = Array.isArray(payload.customers)
+        ? payload.customers
+        : safeValue.customers
+      const nextProducts = Array.isArray(payload.products)
+        ? payload.products.map((product) =>
+            normalizeProduct(product, {
+              suppliers: nextSuppliers,
+              warehouses: nextWarehouses,
+            }),
+          )
+        : safeValue.products
+      const nextStock = Array.isArray(payload.stock)
+        ? payload.stock
+        : Array.isArray(payload.products)
+          ? buildStockFromProducts(nextProducts, nextWarehouses, safeValue.stock)
+          : safeValue.stock
+      const nextStockMovements = Array.isArray(payload.stockMovements)
+        ? payload.stockMovements
+        : safeValue.stockMovements
+
+        const nextUsers = Array.isArray(payload.users)
+  ? payload.users
+  : safeValue.users
+
+     return finalizeState({
+  ...safeValue,
+  products: nextProducts,
+  customers: nextCustomers,
+  suppliers: nextSuppliers,
+  warehouses: nextWarehouses,
+  users: nextUsers,
+  stock: nextStock,
+  stockMovements: nextStockMovements,
+})
+    })
+  }, [])
+
   return (
     <AuthProvider
       users={users}
@@ -1323,8 +1565,10 @@ function App() {
       otpData={otpData}
       authActions={authActions}
     >
-      <BrowserRouter>
+      <ApiDataBootstrap onDataLoaded={handleApiDataLoaded} />
+      <BrowserRouter unstable_useTransitions={false}>
         <AppRoutes data={appData} actions={actions} />
+        <AppNetworkStatus />
         <ToastViewport />
       </BrowserRouter>
     </AuthProvider>

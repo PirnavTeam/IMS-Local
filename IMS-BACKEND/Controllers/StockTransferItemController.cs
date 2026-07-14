@@ -52,7 +52,9 @@ namespace IMSBackend.Controllers
                 return BadRequest("Invalid TransferId");
 
             // Check Product
-            var product = _context.Products.Find(dto.ProductId);
+            var product = _context.Products.FirstOrDefault(item =>
+                item.ProductId == dto.ProductId &&
+                !item.IsDeleted);
 
             if (product == null)
                 return BadRequest("Invalid ProductId");
@@ -67,8 +69,93 @@ namespace IMSBackend.Controllers
 
             _context.StockTransferItems.Add(item);
 
-            // OPTIONAL: stock update
-            product.Stock = (product.Stock ?? 0) - (int)dto.Quantity;
+            var fromStock = _context.Stocks.FirstOrDefault(row =>
+                row.ProductId == dto.ProductId &&
+                row.VariantId == dto.VariantId &&
+                row.WarehouseId == transfer.FromWarehouseId);
+
+            if (fromStock == null || fromStock.Quantity < dto.Quantity)
+            {
+                return BadRequest("Insufficient stock in source warehouse for transfer.");
+            }
+
+            var toStock = _context.Stocks.FirstOrDefault(row =>
+                row.ProductId == dto.ProductId &&
+                row.VariantId == dto.VariantId &&
+                row.WarehouseId == transfer.ToWarehouseId);
+
+            if (toStock == null)
+            {
+                toStock = new Stock
+                {
+                    ProductId = dto.ProductId,
+                    VariantId = dto.VariantId,
+                    WarehouseId = transfer.ToWarehouseId,
+                    Quantity = 0,
+                    ReservedQuantity = 0
+                };
+                _context.Stocks.Add(toStock);
+            }
+
+            var now = DateTime.UtcNow;
+            var fromOpeningQty = fromStock.Quantity;
+            var toOpeningQty = toStock.Quantity;
+
+            fromStock.Quantity -= dto.Quantity;
+            toStock.Quantity += dto.Quantity;
+            product.UpdatedAt = now;
+
+            _context.StockMovements.AddRange(
+                new StockMovement
+                {
+                    ProductId = dto.ProductId,
+                    VariantId = dto.VariantId,
+                    WarehouseId = transfer.FromWarehouseId,
+                    MovementType = "TRANSFER",
+                    Quantity = dto.Quantity,
+                    ReferenceId = transfer.TransferId,
+                    ReferenceType = "transfer_out",
+                    Notes = "Stock transfer out",
+                    CreatedAt = now
+                },
+                new StockMovement
+                {
+                    ProductId = dto.ProductId,
+                    VariantId = dto.VariantId,
+                    WarehouseId = transfer.ToWarehouseId,
+                    MovementType = "TRANSFER",
+                    Quantity = dto.Quantity,
+                    ReferenceId = transfer.TransferId,
+                    ReferenceType = "transfer_in",
+                    Notes = "Stock transfer in",
+                    CreatedAt = now
+                });
+
+            _context.StockLedgers.AddRange(
+                new StockLedger
+                {
+                    ProductId = dto.ProductId,
+                    VariantId = dto.VariantId,
+                    WarehouseId = transfer.FromWarehouseId,
+                    OpeningQty = fromOpeningQty,
+                    ChangeQty = -dto.Quantity,
+                    ClosingQty = fromStock.Quantity,
+                    TransactionType = "TRANSFER_OUT",
+                    TransactionId = transfer.TransferId,
+                    CreatedAt = now
+                },
+                new StockLedger
+                {
+                    ProductId = dto.ProductId,
+                    VariantId = dto.VariantId,
+                    WarehouseId = transfer.ToWarehouseId,
+                    OpeningQty = toOpeningQty,
+                    ChangeQty = dto.Quantity,
+                    ClosingQty = toStock.Quantity,
+                    TransactionType = "TRANSFER_IN",
+                    TransactionId = transfer.TransferId,
+                    CreatedAt = now
+                });
 
             _context.SaveChanges();
 

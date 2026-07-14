@@ -18,5 +18,10 @@ namespace IMSBackend.Models
 
         [Column("description")]
         public string Description { get; set; } = string.Empty;
+
+        [Column("is_deleted")]
+        public bool IsDeleted { get; set; } = false;
+
+        public ICollection<SubCategory> SubCategories { get; set; } = new List<SubCategory>();
     }
 }

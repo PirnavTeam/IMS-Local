@@ -12,8 +12,12 @@ import {
   Warehouse,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
+import CurrencyInput from '../../components/CurrencyInput'
+import NumberInput from '../../components/NumberInput'
+import QuantityInput from '../../components/QuantityInput'
 import SearchableSelect from '../../components/SearchableSelect'
 import SelectWithAdd from '../../components/SelectWithAdd'
+import { DataTable, StatisticsCard, StatusBadge } from '../../components/erp'
 import AccountingHeader from './components/AccountingHeader'
 import {
   createId,
@@ -182,27 +186,18 @@ function resolveInvoiceView(invoice, metaEntry) {
 
 function MetricCard({ icon: Icon, label, value, helper }) {
   return (
-    <div className="card accounting-page__metric-card">
-      <div className="accounting-page__metric-icon">
-        <Icon size={18} />
-      </div>
-      <div>
-        <p className="accounting-page__metric-label">{label}</p>
-        <strong className="accounting-page__metric-value">{value}</strong>
-        <p className="accounting-page__metric-helper">{helper}</p>
-      </div>
-    </div>
+    <StatisticsCard
+      icon={Icon}
+      label={label}
+      value={value}
+      helper={helper}
+      className="accounting-page__metric-card"
+    />
   )
 }
 
 function PaymentStatusBadge({ status }) {
-  return (
-    <span
-      className={`accounting-page__payment-badge accounting-page__payment-badge--${status.toLowerCase()}`}
-    >
-      {status}
-    </span>
-  )
+  return <StatusBadge status={status} />
 }
 
 function SummaryRow({ label, value, strong = false }) {
@@ -338,14 +333,6 @@ export default function Accounting({
     enrichedInvoices.find((invoice) => invoice.id === selectedInvoiceId) ?? null
 
   useEffect(() => {
-    if (!selectedInvoice) {
-      setPaymentDraft({
-        amount: '',
-        date: getToday(),
-      })
-      return
-    }
-
     setPaymentDraft({
       amount: '',
       date: getToday(),
@@ -561,6 +548,76 @@ export default function Accounting({
     })
   }
 
+  const paymentHistoryColumns = [
+    {
+      key: 'date',
+      label: 'Date',
+      sortable: true,
+      render: (entry) => formatDate(entry.date),
+    },
+    {
+      key: 'amount',
+      label: 'Amount Paid',
+      sortable: true,
+      sortValue: (entry) => Number(entry.amount || 0),
+      render: (entry) => formatCurrency(entry.amount),
+    },
+  ]
+
+  const invoiceRegisterColumns = [
+    { key: 'invoiceNo', label: 'Invoice No', sortable: true, mobilePrimary: true },
+    { key: 'invoiceType', label: 'Type', sortable: true },
+    { key: 'partyName', label: 'Party', sortable: true },
+    {
+      key: 'baseAmount',
+      label: 'Base Amount',
+      sortable: true,
+      sortValue: (invoice) => Number(invoice.baseAmount || 0),
+      render: (invoice) => formatCurrency(invoice.baseAmount),
+    },
+    {
+      key: 'gstAmount',
+      label: 'GST',
+      sortable: true,
+      sortValue: (invoice) => Number(invoice.gstAmount || 0),
+      render: (invoice) => formatCurrency(invoice.gstAmount),
+    },
+    {
+      key: 'finalTotal',
+      label: 'Final Total',
+      sortable: true,
+      sortValue: (invoice) => Number(invoice.finalTotal || 0),
+      render: (invoice) => formatCurrency(invoice.finalTotal),
+    },
+    {
+      key: 'paidAmount',
+      label: 'Paid',
+      sortable: true,
+      sortValue: (invoice) => Number(invoice.paidAmount || 0),
+      render: (invoice) => formatCurrency(invoice.paidAmount),
+    },
+    {
+      key: 'balanceAmount',
+      label: 'Balance',
+      sortable: true,
+      sortValue: (invoice) => Number(invoice.balanceAmount || 0),
+      render: (invoice) => formatCurrency(invoice.balanceAmount),
+    },
+    {
+      key: 'dueDate',
+      label: 'Due Date',
+      sortable: true,
+      render: (invoice) => formatDate(invoice.dueDate),
+    },
+    {
+      key: 'paymentStatus',
+      label: 'Payment Status',
+      sortable: true,
+      mobileStatus: true,
+      render: (invoice) => <PaymentStatusBadge status={invoice.paymentStatus} />,
+    },
+  ]
+
   return (
     <div className="page accounting-page">
       <AccountingHeader
@@ -715,77 +772,49 @@ export default function Accounting({
               ]}
             />
 
-            <div className="field">
-              <label htmlFor="invoice-quantity">Quantity</label>
-              <div className="input-with-icon">
-                <Boxes size={16} />
-                <input
-                  id="invoice-quantity"
-                  name="quantity"
-                  type="number"
-                  value={formData.quantity}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                />
-              </div>
-              {touched.quantity && errors.quantity ? (
-                <span className="field-error">{errors.quantity}</span>
-              ) : null}
-            </div>
+            <QuantityInput
+              id="invoice-quantity"
+              name="quantity"
+              label="Quantity"
+              icon={Boxes}
+              value={formData.quantity}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={touched.quantity ? errors.quantity : ''}
+            />
 
-            <div className="field">
-              <label htmlFor="invoice-amount">Base Amount</label>
-              <div className="input-with-icon">
-                <DollarSign size={16} />
-                <input
-                  id="invoice-amount"
-                  name="amount"
-                  type="number"
-                  value={formData.amount}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                />
-              </div>
-              {touched.amount && errors.amount ? (
-                <span className="field-error">{errors.amount}</span>
-              ) : null}
-            </div>
+            <CurrencyInput
+              id="invoice-amount"
+              name="amount"
+              label="Base Amount"
+              icon={DollarSign}
+              value={formData.amount}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={touched.amount ? errors.amount : ''}
+            />
 
-            <div className="field">
-              <label htmlFor="invoice-gst-rate">GST %</label>
-              <div className="input-with-icon">
-                <DollarSign size={16} />
-                <input
-                  id="invoice-gst-rate"
-                  name="gstRate"
-                  type="number"
-                  value={formData.gstRate}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                />
-              </div>
-              {touched.gstRate && errors.gstRate ? (
-                <span className="field-error">{errors.gstRate}</span>
-              ) : null}
-            </div>
+            <NumberInput
+              id="invoice-gst-rate"
+              name="gstRate"
+              label="GST %"
+              icon={DollarSign}
+              value={formData.gstRate}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={touched.gstRate ? errors.gstRate : ''}
+            />
 
-            <div className="field">
-              <label htmlFor="invoice-paid-amount">Paid Amount</label>
-              <div className="input-with-icon">
-                <DollarSign size={16} />
-                <input
-                  id="invoice-paid-amount"
-                  name="paidAmount"
-                  type="number"
-                  value={formData.paidAmount}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                />
-              </div>
-              {touched.paidAmount && errors.paidAmount ? (
-                <span className="field-error">{errors.paidAmount}</span>
-              ) : null}
-            </div>
+            <CurrencyInput
+              id="invoice-paid-amount"
+              name="paidAmount"
+              label="Paid Amount"
+              icon={DollarSign}
+              value={formData.paidAmount}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={touched.paidAmount ? errors.paidAmount : ''}
+            />
 
             <div className="field">
               <label htmlFor="invoice-date">Invoice Date</label>
@@ -970,19 +999,14 @@ export default function Accounting({
                 className="accounting-page__payment-form"
                 onSubmit={handleRecordPayment}
               >
-                <div className="field">
-                  <label htmlFor="payment-amount">Payment Amount</label>
-                  <div className="input-with-icon">
-                    <DollarSign size={16} />
-                    <input
-                      id="payment-amount"
-                      name="amount"
-                      type="number"
-                      value={paymentDraft.amount}
-                      onChange={handlePaymentDraftChange}
-                    />
-                  </div>
-                </div>
+                <CurrencyInput
+                  id="payment-amount"
+                  name="amount"
+                  label="Payment Amount"
+                  icon={DollarSign}
+                  value={paymentDraft.amount}
+                  onChange={handlePaymentDraftChange}
+                />
 
                 <div className="field">
                   <label htmlFor="payment-date">Payment Date</label>
@@ -1013,30 +1037,16 @@ export default function Accounting({
               <div className="accounting-page__history-panel">
                 <h3>Payment History</h3>
 
-                {selectedInvoice.paymentHistory.length === 0 ? (
-                  <div className="accounting-page__history-empty">
-                    No payment history recorded yet.
-                  </div>
-                ) : (
-                  <div className="table-wrapper">
-                    <table className="table accounting-page__history-table">
-                      <thead>
-                        <tr>
-                          <th>Date</th>
-                          <th>Amount Paid</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selectedInvoice.paymentHistory.map((entry) => (
-                          <tr key={entry.id}>
-                            <td>{formatDate(entry.date)}</td>
-                            <td>{formatCurrency(entry.amount)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <DataTable
+                  className="accounting-page__history-table"
+                  rows={selectedInvoice.paymentHistory}
+                  columns={paymentHistoryColumns}
+                  showSearch={false}
+                  defaultPageSize={8}
+                  defaultSortKey="date"
+                  defaultSortDirection="desc"
+                  emptyMessage="No payment history recorded yet."
+                />
               </div>
             </>
           ) : (
@@ -1057,59 +1067,22 @@ export default function Accounting({
             </div>
           </div>
 
-          <div className="table-wrapper">
-            <table className="table accounting-page__register-table">
-              <thead>
-                <tr>
-                  <th>Invoice No</th>
-                  <th>Type</th>
-                  <th>Party</th>
-                  <th>Base Amount</th>
-                  <th>GST</th>
-                  <th>Final Total</th>
-                  <th>Paid</th>
-                  <th>Balance</th>
-                  <th>Due Date</th>
-                  <th>Payment Status</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {enrichedInvoices.length === 0 ? (
-                  <tr>
-                    <td colSpan="10" className="table-empty">
-                      <p className="empty-message">No invoices available.</p>
-                    </td>
-                  </tr>
-                ) : (
-                  enrichedInvoices.map((invoice) => (
-                    <tr
-                      key={invoice.id}
-                      className={
-                        invoice.id === selectedInvoiceId
-                          ? 'accounting-page__register-row is-selected'
-                          : 'accounting-page__register-row'
-                      }
-                      onClick={() => setSelectedInvoiceId(invoice.id)}
-                    >
-                      <td>{invoice.invoiceNo}</td>
-                      <td>{invoice.invoiceType}</td>
-                      <td>{invoice.partyName}</td>
-                      <td>{formatCurrency(invoice.baseAmount)}</td>
-                      <td>{formatCurrency(invoice.gstAmount)}</td>
-                      <td>{formatCurrency(invoice.finalTotal)}</td>
-                      <td>{formatCurrency(invoice.paidAmount)}</td>
-                      <td>{formatCurrency(invoice.balanceAmount)}</td>
-                      <td>{formatDate(invoice.dueDate)}</td>
-                      <td>
-                        <PaymentStatusBadge status={invoice.paymentStatus} />
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            className="accounting-page__register-table"
+            rows={enrichedInvoices}
+            columns={invoiceRegisterColumns}
+            showSearch={false}
+            defaultPageSize={8}
+            defaultSortKey="dueDate"
+            defaultSortDirection="asc"
+            emptyMessage="No invoices available."
+            rowClassName={(invoice) =>
+              invoice.id === selectedInvoiceId
+                ? 'accounting-page__register-row is-selected'
+                : 'accounting-page__register-row'
+            }
+            onRowClick={(invoice) => setSelectedInvoiceId(invoice.id)}
+          />
         </div>
       </div>
     </div>

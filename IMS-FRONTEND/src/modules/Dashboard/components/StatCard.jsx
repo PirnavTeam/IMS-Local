@@ -1,15 +1,46 @@
-export default function StatCard({ title, value, icon: Icon, caption }) {
-  return (
-    <div className="card stat-card">
-      <div className="stat-card__top">
-        <h3>{title}</h3>
-        <div className="stat-card__icon">
-          <Icon size={18} />
-        </div>
-      </div>
+import { Link } from 'react-router-dom'
 
-      <strong>{value}</strong>
-      <p className="stat-card__caption">{caption}</p>
-    </div>
+export default function StatCard({
+  title,
+  value,
+  description,
+  trend,
+  trendDirection,
+  icon: Icon,
+  to,
+  tone = 'primary',
+  tooltip,
+}) {
+  const Component = to ? Link : 'article'
+  const label = tooltip || description || `Open ${title}`
+  const interactiveProps = to
+    ? {
+        to,
+        title: label,
+        'aria-label': label,
+      }
+    : {
+        title: label,
+        'aria-label': label,
+      }
+
+  return (
+    <Component className={`dashboard-stat dashboard-stat--${tone} ${to ? 'is-clickable' : ''}`} {...interactiveProps}>
+      <div className="dashboard-stat__metric">
+        <span className="dashboard-stat__icon" aria-hidden="true">
+          <Icon size={15} />
+        </span>
+        <strong className="dashboard-stat__value">{value}</strong>
+      </div>
+      <div className="dashboard-stat__footer">
+        <span className="dashboard-stat__label">{title}</span>
+        {trend ? (
+          <span className={`dashboard-stat__trend ${trendDirection ? `is-${trendDirection}` : ''}`}>
+            {trend}
+          </span>
+        ) : null}
+        <p>{description}</p>
+      </div>
+    </Component>
   )
 }

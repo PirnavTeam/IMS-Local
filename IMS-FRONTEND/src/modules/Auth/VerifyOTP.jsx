@@ -1,34 +1,27 @@
-import { ShieldCheck, Mail } from 'lucide-react'
+import { Mail, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import './Auth.css'
 
 export default function VerifyOTP() {
   const navigate = useNavigate()
   const location = useLocation()
-
+  const email = location.state?.email || ''
   const [otp, setOtp] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const email = location.state?.email || 'user@example.com'
-
-  // ❌ No session
   if (!email) {
     return (
       <div className="auth-wrapper">
-        <div className="auth-right-panel" style={{ width: '100%' }}>
+        <div className="auth-right-panel auth-right-panel--full">
           <div className="login-card">
-            <h2>Session Expired</h2>
-            <p className="sub">Please request a new verification code</p>
-
-            <div className="error-box">
-              No active OTP session found.
-            </div>
-
+            <h2>Reset session expired</h2>
+            <p className="sub">Request a new code to continue.</p>
+            <div className="error-box">No active reset session was found.</div>
             <div className="links">
-              <Link to="/forgot-password">Request Code</Link>
-              <Link to="/login">Back to login</Link>
+              <Link to="/forgot-password">Request code</Link>
+              <Link to="/login">Sign in</Link>
             </div>
           </div>
         </div>
@@ -36,89 +29,76 @@ export default function VerifyOTP() {
     )
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  function handleSubmit(event) {
+    event.preventDefault()
     setError('')
 
-    // ✅ only check 6 digits
     if (!/^\d{6}$/.test(otp)) {
-      setError('Enter a valid 6-digit code')
+      setError('Enter the 6-digit code.')
       return
     }
 
-    try {
-      setLoading(true)
-
-      // ✅ directly go to next page (no verification)
-      setTimeout(() => {
-        navigate('/reset-password')
-      }, 500)
-
-    } catch {
-      setError('Something went wrong')
-    } finally {
-      setLoading(false)
-    }
+    setLoading(true)
+    window.setTimeout(() => {
+      navigate('/reset-password', {
+        replace: true,
+        state: { email, otp },
+      })
+    }, 250)
   }
 
   return (
     <div className="auth-wrapper">
-      {/* LEFT PANEL */}
       <div className="auth-left-panel">
         <div className="brand">
-          <div className="logo">📦</div>
+          <div className="logo">IMS</div>
           <h2>StockPilot IMS</h2>
           <span>Verification</span>
         </div>
 
-        <h1>Enter verification code</h1>
-        <p>Enter any 6-digit code to continue.</p>
+        <h1>Check your email.</h1>
+        <p>Enter the code we sent to continue.</p>
 
         <div className="features">
-          <div>✔ Quick verification</div>
-          <div>✔ Easy access</div>
-          <div>✔ Demo mode enabled</div>
+          <div>One-time code</div>
+          <div>Protected reset</div>
+          <div>Secure access</div>
         </div>
       </div>
 
-      {/* RIGHT PANEL */}
       <div className="auth-right-panel">
         <div className="login-card">
-          <span className="tag">VERIFY</span>
+          <span className="tag">Verify</span>
+          <h2>Enter code</h2>
+          <p className="sub">Use the 6-digit code from your email.</p>
 
-          <h2>Verification Code</h2>
-          <p className="sub">Enter 6-digit code</p>
-
-          {error && <div className="error-box">{error}</div>}
+          {error ? <div className="error-box">{error}</div> : null}
 
           <form onSubmit={handleSubmit} autoComplete="off">
-            
-            {/* Email */}
+            <label className="sr-only" htmlFor="verify-email">Email address</label>
             <div className="input-box">
               <Mail size={16} />
-              <input value={email} readOnly />
+              <input id="verify-email" value={email} readOnly />
             </div>
 
-            {/* OTP */}
+            <label className="sr-only" htmlFor="verify-otp">Verification code</label>
             <div className="input-box">
               <ShieldCheck size={16} />
               <input
+                id="verify-otp"
                 type="text"
-                name="otp-code-unique"
-                placeholder="Enter 6-digit code"
+                name="otp-code"
+                placeholder="6-digit code"
                 value={otp}
-                autoComplete="off"
+                autoComplete="one-time-code"
                 inputMode="numeric"
-                onChange={(e) => {
-                  const value = e.target.value.replace(/\D/g, '')
-                  setOtp(value)
-                }}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
                 maxLength={6}
               />
             </div>
 
-            <button disabled={loading}>
-              {loading ? 'Verifying...' : 'Verify Code'}
+            <button type="submit" disabled={loading}>
+              {loading ? 'Verifying...' : 'Continue'}
             </button>
           </form>
 

@@ -1,71 +1,69 @@
-import { LockKeyhole } from 'lucide-react'
+import { LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { apiRequest } from '../../api/apiClient'
+import { API_ENDPOINTS } from '../../api/endpoints'
+import { getAuthErrorMessage } from './authCopy'
 import './Auth.css'
 
 export default function ResetPassword() {
   const navigate = useNavigate()
   const location = useLocation()
-
-  // ✅ get email from previous screen
   const email = location.state?.email || ''
-
-  const [otp, setOtp] = useState('')
+  const [otp, setOtp] = useState(location.state?.otp || '')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleSubmit = async (event) => {
+  async function handleSubmit(event) {
     event.preventDefault()
     setError('')
 
-    if (!otp || !password || !confirmPassword) {
-      setError('All fields are required')
+    if (!email) {
+      setError('Your reset session expired. Request a new code.')
       return
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters')
+    if (!otp || !password || !confirmPassword) {
+      setError('Complete all fields.')
+      return
+    }
+
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Enter the 6-digit code.')
+      return
+    }
+
+    if (password.length < 8) {
+      setError('Use at least 8 characters.')
       return
     }
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError('Passwords do not match.')
       return
     }
 
     try {
       setLoading(true)
+      const result = await apiRequest(API_ENDPOINTS.auth.resetPassword, {
+        method: 'POST',
+        body: {
+          email,
+          otp,
+          newPassword: password,
+        },
+      })
 
-      // ✅ RESET PASSWORD API CALL
-      const res = await fetch(
-        'https://trimestral-flusteredly-patrice.ngrok-free.dev/api/auth/reset-password',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email,
-            otp,
-            newPassword: password,
-          }),
-        }
-      )
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.message || 'Failed to reset password')
+      if (!result.success) {
+        setError(getAuthErrorMessage(result.error, 'We could not update your password. Try again.'))
         return
       }
 
-      // ✅ SUCCESS
-      navigate('/login')
-
-    } catch (err) {
-      setError('Something went wrong')
+      navigate('/login', { replace: true })
+    } catch {
+      setError('Connection issue. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -77,65 +75,71 @@ export default function ResetPassword() {
         <div className="brand">
           <div className="logo">IMS</div>
           <h2>StockPilot IMS</h2>
-          <span>Password Reset</span>
+          <span>Password reset</span>
         </div>
 
         <h1>Create a new password.</h1>
-
-        <p>Enter OTP and new password to regain access.</p>
+        <p>Choose a secure password to restore access.</p>
 
         <div className="features">
-          <div>Quick reset</div>
-          <div>Secure access</div>
-          <div>OTP verification</div>
+          <div>Code verification</div>
+          <div>Secure reset</div>
+          <div>Account protection</div>
         </div>
       </div>
 
       <div className="auth-right-panel">
         <div className="login-card">
-          <span className="tag">RESET</span>
+          <span className="tag">Reset</span>
+          <h2>New password</h2>
+          <p className="sub">Enter your code and new password.</p>
 
-          <h2>Reset Password</h2>
-          <p className="sub">Enter OTP and new password</p>
-
-          {error && <div className="error-box">{error}</div>}
+          {error ? <div className="error-box">{error}</div> : null}
 
           <form onSubmit={handleSubmit} autoComplete="off">
-
-            {/* OTP */}
+            <label className="sr-only" htmlFor="reset-otp">Verification code</label>
             <div className="input-box">
+              <ShieldCheck size={16} />
               <input
+                id="reset-otp"
                 type="text"
-                placeholder="Enter OTP"
+                placeholder="6-digit code"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value)}
+                onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+                inputMode="numeric"
+                maxLength={6}
+                autoComplete="one-time-code"
               />
             </div>
 
-            {/* New Password */}
+            <label className="sr-only" htmlFor="reset-password">New password</label>
             <div className="input-box">
               <LockKeyhole size={16} />
               <input
+                id="reset-password"
                 type="password"
                 placeholder="New password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password"
               />
             </div>
 
-            {/* Confirm Password */}
+            <label className="sr-only" htmlFor="reset-confirm-password">Confirm password</label>
             <div className="input-box">
               <LockKeyhole size={16} />
               <input
+                id="reset-confirm-password"
                 type="password"
                 placeholder="Confirm password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+                autoComplete="new-password"
               />
             </div>
 
-            <button disabled={loading}>
-              {loading ? 'Updating...' : 'Update Password'}
+            <button type="submit" disabled={loading}>
+              {loading ? 'Updating...' : 'Update password'}
             </button>
           </form>
 

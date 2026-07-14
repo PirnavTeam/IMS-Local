@@ -2,6 +2,7 @@
 using IMSBackend.Data;
 using IMSBackend.DTOs;
 using IMSBackend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace IMSBackend.Controllers
 {
@@ -22,7 +23,41 @@ namespace IMSBackend.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
-            return Ok(_context.StockLedgers.ToList());
+            var ledgers = (
+                from ledger in _context.StockLedgers.AsNoTracking()
+                join product in _context.Products.AsNoTracking()
+                    on ledger.ProductId equals product.ProductId into productRows
+                from product in productRows.DefaultIfEmpty()
+                join warehouse in _context.Warehouses.AsNoTracking()
+                    on ledger.WarehouseId equals warehouse.WarehouseId into warehouseRows
+                from warehouse in warehouseRows.DefaultIfEmpty()
+                join variant in _context.ProductVariants.AsNoTracking()
+                    on ledger.VariantId equals variant.VariantId into variantRows
+                from variant in variantRows.DefaultIfEmpty()
+                select new
+                {
+                    ledger.LedgerId,
+                    ledger.ProductId,
+                    ledger.VariantId,
+                    ledger.WarehouseId,
+                    ProductName = product == null || product.Name == "" ? "Unknown Product" : product.Name,
+                    product_name = product == null || product.Name == "" ? "Unknown Product" : product.Name,
+                    WarehouseName = warehouse == null || warehouse.Name == "" ? "Unknown Warehouse" : warehouse.Name,
+                    warehouse_name = warehouse == null || warehouse.Name == "" ? "Unknown Warehouse" : warehouse.Name,
+                    VariantName = variant == null || variant.VariantName == "" ? "Standard" : variant.VariantName,
+                    variant_name = variant == null || variant.VariantName == "" ? "Standard" : variant.VariantName,
+                    ledger.OpeningQty,
+                    ledger.ChangeQty,
+                    ledger.ClosingQty,
+                    ledger.TransactionType,
+                    ledger.TransactionId,
+                    TransactionDisplay = ledger.TransactionType == null || ledger.TransactionType == ""
+                        ? "Not set"
+                        : ledger.TransactionType,
+                    ledger.CreatedAt
+                }).ToList();
+
+            return Ok(ledgers);
         }
 
         // =========================

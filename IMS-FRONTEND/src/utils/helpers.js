@@ -1,4 +1,9 @@
 import { formatINR } from './currency'
+import {
+  getEmailError as getSharedEmailError,
+  isValidEmail,
+  sanitizeEmailInput,
+} from '../validators/emailValidator'
 
 export const DEFAULT_WAREHOUSES = [
   {
@@ -266,6 +271,12 @@ export function formatDate(value) {
     return ''
   }
 
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+    const parts = value.slice(0, 10).split('-')
+    const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+    return dateFormatter.format(date)
+  }
+
   return dateFormatter.format(new Date(value))
 }
 
@@ -274,11 +285,11 @@ export function createId(prefix) {
 }
 
 export function isEmail(value) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+  return isValidEmail(value, { required: true })
 }
 
 export function normalizeEmail(value) {
-  return value.trim().toLowerCase()
+  return sanitizeEmailInput(value)
 }
 
 export function getNameError(value, label = 'Name') {
@@ -296,15 +307,7 @@ export function getNameError(value, label = 'Name') {
 }
 
 export function getEmailError(value) {
-  if (!value.trim()) {
-    return 'Email is required.'
-  }
-
-  if (!isEmail(value)) {
-    return 'Enter a valid email address.'
-  }
-
-  return ''
+  return getSharedEmailError(value, { required: true })
 }
 
 export function getRequiredError(value, label = 'Field') {
@@ -401,21 +404,26 @@ export function getWarehouseName(warehouses, warehouseId) {
 }
 
 export function getStockQuantity(stock, productId, warehouseId = '') {
-  const matchedRecord = stock.find(
-    (item) =>
-      item.productId === productId &&
-      (!warehouseId || item.warehouseId === warehouseId),
-  )
-
-  return Number(matchedRecord?.availableQty) || 0
+  return stock
+    .filter(
+      (item) =>
+        String(item.productId) === String(productId) &&
+        (!warehouseId || String(item.warehouseId) === String(warehouseId)),
+    )
+    .reduce((total, item) => total + (Number(item.availableQty) || 0), 0)
 }
 
 export function syncProductsWithStock(products, stock, warehouses) {
   return products.map((product) => {
-    const stockRecord = stock.find((item) => item.productId === product.id)
-    const quantity = Number(stockRecord?.availableQty) || 0
+    const productId = product.id ?? product.productId
+    const stockRecords = stock.filter((item) => String(item.productId) === String(productId))
+    const stockRecord = stockRecords[0]
+    const quantity = stockRecords.reduce(
+      (total, item) => total + (Number(item.availableQty) || 0),
+      0,
+    )
     const status =
-      product.status === 'Inactive'
+      String(product.status).toLowerCase() === 'inactive'
         ? 'Inactive'
         : quantity <= Number(product.reorderLevel || 0)
           ? 'Low Stock'
@@ -460,6 +468,7 @@ export function setProductStockQuantity({
     id: currentRecord?.id ?? createId('STK'),
     productId,
     productName: product.name,
+    productImage: product.image || product.imageUrl || currentRecord?.productImage || '',
     sku: product.sku,
     warehouseId: warehouseId || currentRecord?.warehouseId || product.warehouseId || '',
     warehouseName,
@@ -564,10 +573,22 @@ export function createTransactionInvoice(record, invoiceType) {
   })
 }
 
-export function getLowStockProducts(products) {
-  return products.filter(
-    (item) => Number(item.stock) <= Number(item.reorderLevel || 0),
+export function isActiveInventoryProduct(item) {
+  const status = String(item?.rawStatus ?? item?.sourceStatus ?? item?.status ?? 'active').trim().toLowerCase()
+  const isDeleted = Boolean(item?.isDeleted ?? item?.IsDeleted)
+
+  return !isDeleted && status === 'active'
+}
+
+export function isLowStockProduct(item) {
+  return (
+    isActiveInventoryProduct(item) &&
+    Number(item?.stock ?? item?.currentStock ?? item?.availableQty ?? 0) <= Number(item?.reorderLevel ?? 0)
   )
+}
+
+export function getLowStockProducts(products) {
+  return products.filter(isLowStockProduct)
 }
 
 export function getInventoryValue(products) {

@@ -1,162 +1,182 @@
-import {
-  Boxes,
-  ChevronDown,
-  ChevronRight,
-  LogOut,
-  ShieldCheck,
-} from 'lucide-react'
-import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
+import AccessDenied from '../components/common/AccessDenied'
+import AppLayout from '../components/layout/AppLayout'
+import Header from '../components/layout/Header'
+import PageContainer from '../components/layout/PageContainer'
+import Sidebar from '../components/layout/Sidebar'
 import { useAuth } from '../hooks/useAuth'
-import { getNavItem, getPageTitle, NAV_ITEMS } from '../utils/permissions'
+import { getNavItem, NAV_ITEMS } from '../utils/permissions'
 import './MainLayout.css'
 
-function getActiveMenus(pathname) {
-  return {
-    inventory: pathname.startsWith('/inventory'),
-    people: pathname.startsWith('/people'),
-    management: ['/warehouses', '/reports', '/notifications', '/accounting'].some(
-      (path) => pathname.startsWith(path),
-    ),
-    extra: pathname.startsWith('/returns'),
-    admin: ['/users', '/roles'].some((path) => pathname.startsWith(path)),
+const SIDEBAR_COLLAPSED_KEY = 'ims-sidebar-collapsed'
+const SIDEBAR_OPEN_MENU_KEY = 'ims-sidebar-open-menu'
+const SIDEBAR_MENU_KEYS = ['admin', 'masters', 'inventory', 'pos', 'management', 'billing', 'returns']
+
+function getActiveMenuKey(pathname) {
+  const activeItem = getNavItem(pathname)
+  return SIDEBAR_MENU_KEYS.includes(activeItem?.category) ? activeItem.category : ''
+}
+
+function getInitialCollapsedState() {
+  if (typeof window === 'undefined') {
+    return false
   }
+
+  return window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
+}
+
+function getStoredOpenMenuKey() {
+  if (typeof window === 'undefined') {
+    return ''
+  }
+
+  const storedMenu = window.localStorage.getItem(SIDEBAR_OPEN_MENU_KEY)
+  return SIDEBAR_MENU_KEYS.includes(storedMenu) ? storedMenu : ''
 }
 
 export default function MainLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, hasPermission } = useAuth()
   const location = useLocation()
-  const [menuOverrides, setMenuOverrides] = useState({})
+  const [openMenuKey, setOpenMenuKey] = useState(() => getActiveMenuKey(location.pathname) || getStoredOpenMenuKey())
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(getInitialCollapsedState)
+  const mainRef = useRef(null)
+  const drawerTouchStartX = useRef(null)
 
-  const activeMenus = getActiveMenus(location.pathname)
-
-  // ✅ FIX: remove permission blocking
-  const visibleItems = NAV_ITEMS
-
+  const isCustomersRoute = location.pathname.startsWith('/people/customers')
+  const visibleItems = NAV_ITEMS.filter((item) =>
+    hasPermission(item.key, 'view'),
+  )
   const activeItem = getNavItem(location.pathname)
-  const ActiveIcon = activeItem?.icon
+  const canViewPage = activeItem ? hasPermission(activeItem.key, 'view') : true
+
+  useEffect(() => {
+    setIsDrawerOpen(false)
+    const activeMenuKey = getActiveMenuKey(location.pathname)
+
+    setOpenMenuKey((currentMenuKey) =>
+      activeMenuKey ||
+      (SIDEBAR_MENU_KEYS.includes(currentMenuKey) ? currentMenuKey : getStoredOpenMenuKey()),
+    )
+  }, [location.pathname])
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0 })
+  }, [location.pathname])
+
+  useEffect(() => {
+    window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(isSidebarCollapsed))
+  }, [isSidebarCollapsed])
+
+  useEffect(() => {
+    if (openMenuKey) {
+      window.localStorage.setItem(SIDEBAR_OPEN_MENU_KEY, openMenuKey)
+      return
+    }
+
+    window.localStorage.removeItem(SIDEBAR_OPEN_MENU_KEY)
+  }, [openMenuKey])
+
+  useEffect(() => {
+    if (!isDrawerOpen) {
+      document.body.classList.remove('is-drawer-open')
+      return undefined
+    }
+
+    document.body.classList.add('is-drawer-open')
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setIsDrawerOpen(false)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.body.classList.remove('is-drawer-open')
+    }
+  }, [isDrawerOpen])
+
+  function handleDrawerTouchStart(event) {
+    drawerTouchStartX.current = event.touches?.[0]?.clientX ?? null
+  }
+
+  function handleDrawerTouchMove(event) {
+    if (drawerTouchStartX.current === null) {
+      return
+    }
+
+    const currentX = event.touches?.[0]?.clientX ?? drawerTouchStartX.current
+    const deltaX = currentX - drawerTouchStartX.current
+
+    if (deltaX < -64) {
+      setIsDrawerOpen(false)
+      drawerTouchStartX.current = null
+    }
+  }
 
   function isMenuOpen(menu) {
-    return menuOverrides[menu] ?? activeMenus[menu] ?? false
+    return openMenuKey === menu
   }
 
   function toggleMenu(menu) {
-    setMenuOverrides((prev) => ({
-      ...prev,
-      [menu]: !isMenuOpen(menu),
-    }))
+    setOpenMenuKey((currentMenu) => (currentMenu === menu ? '' : menu))
   }
 
-  function renderGroup(category, title) {
-    const items = visibleItems.filter((item) => item.category === category)
+  function openMenu(menu) {
+    setOpenMenuKey(SIDEBAR_MENU_KEYS.includes(menu) ? menu : '')
+  }
 
-    if (items.length === 0) return null
+  function closeMenu(menu) {
+    setOpenMenuKey((currentMenu) => (currentMenu === menu ? '' : currentMenu))
+  }
 
-    return (
-      <div className="layout__nav-group">
-        <div className="layout__nav-parent" onClick={() => toggleMenu(category)}>
-          {isMenuOpen(category) ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          <span>{title}</span>
-        </div>
-
-        {isMenuOpen(category) &&
-          items.map((item) => {
-            const Icon = item.icon
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                  `layout__nav-link sub ${isActive ? 'is-active' : ''}`
-                }
-              >
-                <Icon size={16} />
-                <span>{item.label}</span>
-              </NavLink>
-            )
-          })}
-      </div>
-    )
+  function toggleSidebarCollapsed() {
+    setIsSidebarCollapsed((value) => !value)
   }
 
   return (
-    <div className="layout">
-      <aside className="layout__sidebar">
-        <div className="layout__brand">
-          <div className="layout__brand-mark">
-            <Boxes size={22} />
-          </div>
-          <div>
-            <h1>IMS</h1>
-            <p>Inventory Management System</p>
-          </div>
-        </div>
+    <AppLayout
+      className={isCustomersRoute ? 'app-shell--customers' : ''}
+      isCollapsed={isSidebarCollapsed}
+      isDrawerOpen={isDrawerOpen}
+    >
+      <button
+        type="button"
+        className="app-shell__drawer-overlay"
+        aria-label="Close navigation"
+        hidden={!isDrawerOpen}
+        onClick={() => setIsDrawerOpen(false)}
+      />
 
-        <nav className="layout__nav">
-          {visibleItems
-            .filter((item) => item.category === 'dashboard')
-            .map((item) => {
-              const Icon = item.icon
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  className={({ isActive }) =>
-                    `layout__nav-link ${isActive ? 'is-active' : ''}`
-                  }
-                >
-                  <Icon size={18} />
-                  <span>{item.label}</span>
-                </NavLink>
-              )
-            })}
+      <Sidebar
+        visibleItems={visibleItems}
+        isCollapsed={isSidebarCollapsed}
+        isDrawerOpen={isDrawerOpen}
+        isMenuOpen={isMenuOpen}
+        onToggleMenu={toggleMenu}
+        onOpenMenu={openMenu}
+        onCloseMenu={closeMenu}
+        onToggleCollapsed={toggleSidebarCollapsed}
+        onCloseDrawer={() => setIsDrawerOpen(false)}
+        onTouchStart={handleDrawerTouchStart}
+        onTouchMove={handleDrawerTouchMove}
+      />
 
-          {renderGroup('inventory', 'Inventory')}
-          {renderGroup('people', 'People')}
-          {renderGroup('management', 'Management')}
-          {renderGroup('extra', 'Extra')}
-          {renderGroup('admin', 'Administration')}
-        </nav>
-      </aside>
+      <div className="app-shell__content">
+        <Header
+          user={user}
+          onLogout={logout}
+          onOpenDrawer={() => setIsDrawerOpen(true)}
+        />
 
-      <div className="layout__content">
-        <header className="layout__header">
-          <div className="layout__page-title">
-            {ActiveIcon && (
-              <div className="layout__page-icon">
-                <ActiveIcon size={20} />
-              </div>
-            )}
-
-            <div>
-              <h2>{getPageTitle(location.pathname) || "Dashboard"}</h2>
-              <p>Manage inventory data with role-based access control.</p>
-            </div>
-          </div>
-
-          <div className="layout__header-actions">
-            <div className="layout__user">
-              <ShieldCheck size={16} />
-              <span>
-                {user?.email} ({user?.role})
-              </span>
-            </div>
-
-            <button
-              type="button"
-              className="button button-primary"
-              onClick={logout}
-            >
-              <LogOut size={16} />
-              Logout
-            </button>
-          </div>
-        </header>
-
-        <main className="layout__main">
-          <Outlet />
-        </main>
+        <PageContainer mainRef={mainRef}>
+          {canViewPage ? <Outlet /> : <AccessDenied />}
+        </PageContainer>
       </div>
-    </div>
+    </AppLayout>
   )
 }

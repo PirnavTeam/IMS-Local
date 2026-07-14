@@ -1,13 +1,57 @@
-export default function StatusBadge({ status }) {
-  const normalized = String(status || '').toLowerCase()
-  const isGood = normalized === 'good' || normalized === 'completed'
-  const isHigh = normalized === 'high outstanding' || normalized === 'pending'
+function getStatusClass(status) {
+  const normalized = String(status || 'active')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
 
-  const badgeClass = isGood
-    ? 'status-badge status-badge--success'
-    : isHigh
-    ? 'status-badge status-badge--danger'
-    : 'status-badge status-badge--neutral'
+  if (['active', 'completed', 'good'].includes(normalized)) {
+    return 'status-active'
+  }
 
-  return <span className={badgeClass}>{status}</span>
+  if (['blocked', 'disabled', 'archived'].includes(normalized)) {
+    return 'status-critical'
+  }
+
+  if (['inactive', 'pending', 'prospect'].includes(normalized)) {
+    return 'status-pending'
+  }
+
+  return 'status-info'
+}
+
+export default function StatusBadge({
+  status,
+  onClick,
+  onDoubleClick,
+  onKeyDown,
+  disabled = false,
+  title,
+}) {
+  const label = status || 'Active'
+  const isInteractive = Boolean(onClick || onDoubleClick || onKeyDown)
+  const className = `status-badge ${getStatusClass(label)}${isInteractive ? ' status-badge--button' : ''}`
+
+  if (isInteractive) {
+    return (
+      <button
+        type="button"
+        className={className}
+        onClick={onClick}
+        onDoubleClick={onDoubleClick}
+        onKeyDown={onKeyDown}
+        disabled={disabled}
+        title={title || `Update status: ${label}`}
+        aria-label={title || `Update customer status from ${label}`}
+        data-row-click-ignore="true"
+      >
+        {label}
+      </button>
+    )
+  }
+
+  return (
+    <span className={className}>
+      {label}
+    </span>
+  )
 }

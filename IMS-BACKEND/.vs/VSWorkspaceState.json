@@ -1,8 +1,14 @@
 {
   "ExpandedNodes": [
     "",
-    "\\IMSBackend"
+    "\\Controllers",
+    "\\Data",
+    "\\DTOs",
+    "\\Interfaces",
+    "\\Models",
+    "\\Services",
+    "\\Services\\Authentication"
   ],
-  "SelectedNode": "\\IMSBackend\\Controllers",
+  "SelectedNode": "\\Controllers",
   "PreviewInSolutionExplorer": false
 }

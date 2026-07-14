@@ -1,4 +1,6 @@
 import { Boxes, CalendarDays, DollarSign, RotateCcw, Save, Warehouse } from 'lucide-react'
+import CurrencyInput from '../../../components/CurrencyInput'
+import QuantityInput from '../../../components/QuantityInput'
 import SearchableSelect from '../../../components/SearchableSelect'
 import SelectWithAdd from '../../../components/SelectWithAdd'
 
@@ -14,8 +16,6 @@ export default function AccountingForm({
   onQuickAddParty,
   onQuickAddProduct,
   onQuickAddWarehouse,
-  customers,
-  suppliers,
   products,
   warehouses,
   partyLabel,
@@ -102,37 +102,27 @@ export default function AccountingForm({
           ]}
         />
 
-        <div className="field">
-          <label htmlFor="invoice-quantity">Quantity</label>
-          <div className="input-with-icon">
-            <Boxes size={16} />
-            <input
-              id="invoice-quantity"
-              name="quantity"
-              type="number"
-              value={formData.quantity}
-              onChange={onChange}
-              onBlur={onBlur}
-            />
-          </div>
-          {touched.quantity && errors.quantity ? <span className="field-error">{errors.quantity}</span> : null}
-        </div>
+        <QuantityInput
+          id="invoice-quantity"
+          name="quantity"
+          label="Quantity"
+          icon={Boxes}
+          value={formData.quantity}
+          onChange={onChange}
+          onBlur={onBlur}
+          error={touched.quantity ? errors.quantity : ''}
+        />
 
-        <div className="field">
-          <label htmlFor="invoice-amount">Amount</label>
-          <div className="input-with-icon">
-            <DollarSign size={16} />
-            <input
-              id="invoice-amount"
-              name="amount"
-              type="number"
-              value={formData.amount}
-              onChange={onChange}
-              onBlur={onBlur}
-            />
-          </div>
-          {touched.amount && errors.amount ? <span className="field-error">{errors.amount}</span> : null}
-        </div>
+        <CurrencyInput
+          id="invoice-amount"
+          name="amount"
+          label="Amount"
+          icon={DollarSign}
+          value={formData.amount}
+          onChange={onChange}
+          onBlur={onBlur}
+          error={touched.amount ? errors.amount : ''}
+        />
 
         <div className="field">
           <label htmlFor="invoice-date">Date</label>
@@ -150,7 +140,7 @@ export default function AccountingForm({
           {touched.date && errors.date ? <span className="field-error">{errors.date}</span> : null}
         </div>
 
-        <div className="button-row">
+        <div className="button-row field--full">
           <button type="submit" className="button button-primary" disabled={!isFormValid}>
             <Save size={16} />
             Save Invoice

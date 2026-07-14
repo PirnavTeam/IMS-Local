@@ -1,25 +1,30 @@
 .accounting-page {
-  gap: 20px;
+  gap: var(--page-gap);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .accounting-page__metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--section-gap);
+  min-width: 0;
 }
 
 .accounting-page__metric-card {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
-  border-radius: 16px;
-  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.06);
+  gap: 10px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
 }
 
 .accounting-page__metric-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-card);
   background: linear-gradient(135deg, #eff6ff, #f0fdf4);
   color: #2563eb;
   display: inline-flex;
@@ -29,8 +34,8 @@
 }
 
 .accounting-page__metric-label {
-  margin: 0 0 4px;
-  font-size: 13px;
+  margin: 0 0 3px;
+  font-size: 11px;
   color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -38,48 +43,49 @@
 
 .accounting-page__metric-value {
   display: block;
-  font-size: 24px;
-  line-height: 1.2;
+  font-size: 20px;
+  line-height: 1.15;
 }
 
 .accounting-page__metric-helper {
-  margin: 6px 0 0;
+  margin: 3px 0 0;
   color: #64748b;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .accounting-page__form-card,
 .accounting-page__payment-card,
 .accounting-page__register-card {
-  border-radius: 16px;
-  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 .accounting-page__section-heading {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 6px;
+  min-width: 0;
 }
 
 .accounting-page__form-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 10px;
 }
 
 .accounting-page__summary-panel {
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 18px;
+  border-radius: var(--radius-card);
+  padding: 12px;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 }
 
 .accounting-page__summary-panel h3,
 .accounting-page__history-panel h3,
 .accounting-page__selected-top h3 {
-  margin: 0 0 14px;
-  font-size: 17px;
+  margin: 0 0 8px;
+  font-size: 15px;
 }
 
 .accounting-page__summary-panel--payment {
@@ -87,14 +93,14 @@
 }
 
 .accounting-page__summary-panel--compact {
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 .accounting-page__summary-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
+  gap: 8px;
+  padding: 7px 0;
   border-bottom: 1px solid #e2e8f0;
   color: #475569;
 }
@@ -115,16 +121,18 @@
 
 .accounting-page__content-grid {
   display: grid;
-  grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(min(100%, 300px), 360px) minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
+  min-width: 0;
 }
 
 .accounting-page__selected-top {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .accounting-page__selected-top p {
@@ -136,7 +144,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 12px;
+  padding: 4px 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -164,14 +172,14 @@
 .accounting-page__detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .accounting-page__detail-grid div {
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: var(--radius-card);
+  padding: 10px;
   background: #f8fafc;
 }
 
@@ -190,22 +198,22 @@
 
 .accounting-page__payment-form {
   display: grid;
-  gap: 14px;
-  margin-top: 18px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .accounting-page__history-panel {
-  margin-top: 20px;
+  margin-top: 14px;
 }
 
 .accounting-page__history-empty,
 .accounting-page__empty-state {
-  min-height: 140px;
+  min-height: 104px;
   border: 1px dashed #cbd5e1;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: 16px;
   text-align: center;
   color: #64748b;
   background: #f8fafc;
@@ -217,12 +225,11 @@
 
 .accounting-page__register-row {
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition: background-color var(--transition);
 }
 
 .accounting-page__register-row:hover {
   background: #f8fafc;
-  transform: translateY(-1px);
 }
 
 .accounting-page__register-row.is-selected {
@@ -247,12 +254,69 @@
 }
 
 @media (max-width: 640px) {
+  .accounting-page {
+    gap: 8px;
+  }
+
+  .accounting-page__metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .accounting-page__metric-card {
+    gap: 7px;
+    padding: 8px;
+    box-shadow: none;
+  }
+
+  .accounting-page__metric-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .accounting-page__metric-value {
+    font-size: 17px;
+  }
+
+  .accounting-page__metric-helper {
+    display: none;
+  }
+
   .accounting-page__form-grid,
   .accounting-page__detail-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .accounting-page__form-actions,
+  .accounting-page__payment-card .button-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .accounting-page__form-actions .button,
+  .accounting-page__payment-card .button-row .button {
+    width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .accounting-page__register-table th,
+  .accounting-page__register-table td,
+  .accounting-page__history-table th,
+  .accounting-page__history-table td {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: break-word;
+    text-overflow: clip;
+  }
+
   .accounting-page__selected-top {
     flex-direction: column;
+  }
+
+  .accounting-page__summary-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
   }
 }

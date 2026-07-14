@@ -10,9 +10,8 @@ export default function StepperComponent({ steps, activeStep, onChange }) {
           <button
             key={step}
             type="button"
-            className={`stepper-step ${isActive ? 'stepper-step--active' : ''} ${
-              isCompleted ? 'stepper-step--completed' : ''
-            }`}
+            className={`stepper-step ${isActive ? 'stepper-step--active' : ''} ${isCompleted ? 'stepper-step--completed' : ''
+              }`}
             onClick={() => onChange(stepIndex)}
           >
             <span className="stepper-step__number">{stepIndex}</span>

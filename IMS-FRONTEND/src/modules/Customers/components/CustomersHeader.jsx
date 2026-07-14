@@ -1,28 +1,41 @@
-import { Users, Plus } from 'lucide-react'
+import { LoaderCircle, Plus, RefreshCw, Users } from 'lucide-react'
+import PageHeader from '../../../components/common/PageHeader'
 
-export default function CustomersHeader({ canCreate, onAdd }) {
+export default function CustomersHeader({
+  canCreate,
+  isRefreshing,
+  onAdd,
+  onRefresh,
+}) {
   return (
-    <div className="page-header">
-      <div className="page-title">
-        <div className="page-title__icon">
-          <Users size={20} />
-        </div>
-        <div>
-          <h1>Customers</h1>
-          <p className="page-subtitle">
-            Create and maintain customer records.
-          </p>
-        </div>
-      </div>
-
-      {canCreate && (
-        <div className="page-header__actions">
-          <button className="button button-primary" onClick={onAdd}>
-            <Plus size={16} />
-            Add Customer
+    <PageHeader
+      icon={Users}
+      title="Customers"
+      description="Manage customer profiles, balances, and account activity from live IMS data."
+      actions={
+        <>
+          <button
+            type="button"
+            className="button button-secondary customers-header__action customers-header__action--refresh"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+          >
+            {isRefreshing ? (
+              <LoaderCircle size={16} className="animate-spin" />
+            ) : (
+              <RefreshCw size={16} />
+            )}
+            Refresh
           </button>
-        </div>
-      )}
-    </div>
+
+          {canCreate ? (
+            <button type="button" className="button button-primary customers-header__action customers-header__action--primary" onClick={onAdd}>
+              <Plus size={16} />
+              Add Customer
+            </button>
+          ) : null}
+        </>
+      }
+    />
   )
 }

@@ -10,27 +10,27 @@ import ReportCard from './ReportCard'
 export default function StatsCards({ stats, formatCurrency }) {
   const cards = [
     {
-      title: 'Total Purchase Value',
+      title: 'Purchase value',
       value: formatCurrency(stats.purchaseValue),
-      caption: 'Combined value of all purchase entries.',
+      caption: 'Total purchase value recorded.',
       icon: <DollarSign size={18} />,
     },
     {
-      title: 'Total Sales Value',
+      title: 'Sales value',
       value: formatCurrency(stats.salesValue),
-      caption: 'Combined value of all sales entries.',
+      caption: 'Total sales value recorded.',
       icon: <ShoppingCart size={18} />,
     },
     {
-      title: 'Low Stock Count',
+      title: 'Low stock',
       value: stats.lowStockCount,
-      caption: 'Products that need replenishment soon.',
+      caption: 'Items that need replenishment.',
       icon: <AlertTriangle size={18} />,
     },
     {
       title: 'Warehouses',
       value: stats.warehouseCount,
-      caption: 'Configured warehouse locations in the app.',
+      caption: 'Configured warehouse locations.',
       icon: <Warehouse size={18} />,
     },
   ]

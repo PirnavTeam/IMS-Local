@@ -17,6 +17,12 @@ namespace IMSBackend.Models
         [Column("category_id")]
         public int? CategoryId { get; set; }
 
+        [Column("sub_category_id")]
+        public int? SubCategoryId { get; set; }
+
+        [ForeignKey("SubCategoryId")]
+        public SubCategory? SubCategory { get; set; }
+
         [Column("brand_id")]
         public int? BrandId { get; set; }
 
@@ -34,10 +40,6 @@ namespace IMSBackend.Models
 
         public string Status { get; set; } = "active";
 
-        // 🔥 ADD THESE
-        [Column("stock")]
-        public int? Stock { get; set; }
-
         [Column("reorder_level")]
         public int? ReorderLevel { get; set; }
 
@@ -52,5 +54,19 @@ namespace IMSBackend.Models
 
         [Column("updated_at")]
         public DateTime? UpdatedAt { get; set; }
+
+        [Column("is_deleted")]
+        public bool IsDeleted { get; set; } = false;
+
+        [Column("is_archived")]
+        public bool IsArchived { get; set; } = false;
+
+        [Column("image_url")]
+        public string? ImageUrl { get; set; }
+
+        public ICollection<InvoiceItem>? InvoiceItems { get; set; }
+
+        public ICollection<PurchaseIndentItem> PurchaseIndentItems { get; set; }
+            = new List<PurchaseIndentItem>();
     }
 }

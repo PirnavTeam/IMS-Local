@@ -1,41 +1,29 @@
+import { DataTable } from '../../../components/erp'
+
 export default function LowStockTable({ lowStockProducts }) {
+  const columns = [
+    {
+      key: 'name',
+      label: 'Product',
+      sortable: true,
+      mobilePrimary: true,
+      searchValue: (product) => `${product.name} ${product.warehouseName}`,
+    },
+    { key: 'warehouseName', label: 'Warehouse', sortable: true },
+    { key: 'stock', label: 'Stock', sortable: true },
+    { key: 'reorderLevel', label: 'Reorder Level', sortable: true },
+  ]
+
   return (
     <div className="card">
-      <h2 className="section-title">Low Stock Report</h2>
-
-      <div className="table-wrapper">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Warehouse</th>
-              <th>Stock</th>
-              <th>Reorder Level</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {lowStockProducts.length === 0 ? (
-              <tr>
-                <td colSpan="4" className="table-empty">
-                  <p className="empty-message">
-                    No low stock products.
-                  </p>
-                </td>
-              </tr>
-            ) : (
-              lowStockProducts.map((product) => (
-                <tr key={product.id}>
-                  <td>{product.name}</td>
-                  <td>{product.warehouseName}</td>
-                  <td>{product.stock}</td>
-                  <td>{product.reorderLevel}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        title="Low-stock report"
+        rows={lowStockProducts}
+        columns={columns}
+        defaultPageSize={8}
+        searchPlaceholder="Search low stock by product or warehouse..."
+        emptyMessage="Stock levels are healthy."
+      />
     </div>
   )
 }

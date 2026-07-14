@@ -13,6 +13,8 @@ public class Supplier
 
     public string? Name { get; set; }
 
+    public string? Category { get; set; }
+
     [Column("gst_number")]
     public string? GstNumber { get; set; }
 
@@ -25,6 +27,8 @@ public class Supplier
 
     public string? Website { get; set; }
 
+    [Column("status", TypeName = "varchar(20)")]
+    [MaxLength(20)]
     public string? Status { get; set; }
 
     [Column("created_at")]
@@ -32,4 +36,10 @@ public class Supplier
 
     [Column("updated_at")]
     public DateTime? UpdatedAt { get; set; }
+
+    [Column("is_deleted")]
+    public bool IsDeleted { get; set; } = false;
+
+    [Column("deleted_at")]
+    public DateTime? DeletedAt { get; set; }
 }

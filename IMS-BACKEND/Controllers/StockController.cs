@@ -2,6 +2,8 @@
 using IMSBackend.Data;
 using IMSBackend.DTOs;
 using IMSBackend.Models;
+using IMSBackend.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace IMSBackend.Controllers
 {
@@ -10,10 +12,12 @@ namespace IMSBackend.Controllers
     public class StockController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly AuditLogService _auditLogService;
 
-        public StockController(AppDbContext context)
+        public StockController(AppDbContext context, AuditLogService auditLogService)
         {
             _context = context;
+            _auditLogService = auditLogService;
         }
 
         // =========================
@@ -22,7 +26,35 @@ namespace IMSBackend.Controllers
         [HttpGet]
         public IActionResult GetAll()
         {
-            return Ok(_context.Stocks.ToList());
+            var stocks = (
+                from stock in _context.Stocks.AsNoTracking()
+                join product in _context.Products.AsNoTracking()
+                    on stock.ProductId equals product.ProductId into productRows
+                from product in productRows.DefaultIfEmpty()
+                join warehouse in _context.Warehouses.AsNoTracking()
+                    on stock.WarehouseId equals warehouse.WarehouseId into warehouseRows
+                from warehouse in warehouseRows.DefaultIfEmpty()
+                join variant in _context.ProductVariants.AsNoTracking()
+                    on stock.VariantId equals variant.VariantId into variantRows
+                from variant in variantRows.DefaultIfEmpty()
+                select new
+                {
+                    stock.StockId,
+                    stock.ProductId,
+                    stock.VariantId,
+                    stock.WarehouseId,
+                    ProductName = product == null || product.Name == "" ? "Unknown Product" : product.Name,
+                    product_name = product == null || product.Name == "" ? "Unknown Product" : product.Name,
+                    WarehouseName = warehouse == null || warehouse.Name == "" ? "Unknown Warehouse" : warehouse.Name,
+                    warehouse_name = warehouse == null || warehouse.Name == "" ? "Unknown Warehouse" : warehouse.Name,
+                    VariantName = variant == null || variant.VariantName == "" ? "Standard" : variant.VariantName,
+                    variant_name = variant == null || variant.VariantName == "" ? "Standard" : variant.VariantName,
+                    stock.Quantity,
+                    stock.ReservedQuantity,
+                    stock.AvailableQuantity
+                }).ToList();
+
+            return Ok(stocks);
         }
 
         // =========================
@@ -43,10 +75,12 @@ namespace IMSBackend.Controllers
         // 🔹 CREATE
         // =========================
         [HttpPost]
-        public IActionResult Create(StockDto dto)
+        public async Task<IActionResult> Create(StockDto dto)
         {
             // Check Product
-            var product = _context.Products.Find(dto.ProductId);
+            var product = await _context.Products.FirstOrDefaultAsync(item =>
+                item.ProductId == dto.ProductId &&
+                !item.IsDeleted);
 
             if (product == null)
                 return BadRequest("Invalid ProductId");
@@ -67,7 +101,16 @@ namespace IMSBackend.Controllers
             };
 
             _context.Stocks.Add(stock);
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
+
+            await _auditLogService.LogAsync(
+                dto.Quantity >= 0 ? "STOCK_ADDED" : "STOCK_REMOVED",
+                "Stock",
+                stock.StockId,
+                dto.Quantity >= 0
+                    ? $"Stock added for {product.Name}"
+                    : $"Stock removed for {product.Name}",
+                "stocks");
 
             return Ok(stock);
         }
@@ -76,15 +119,19 @@ namespace IMSBackend.Controllers
         // 🔹 UPDATE
         // =========================
         [HttpPut("{id}")]
-        public IActionResult Update(int id, StockDto dto)
+        public async Task<IActionResult> Update(int id, StockDto dto)
         {
-            var stock = _context.Stocks.Find(id);
+            var stock = await _context.Stocks.FindAsync(id);
 
             if (stock == null)
                 return NotFound();
 
+            var previousQuantity = stock.Quantity;
+
             // Check Product
-            var product = _context.Products.Find(dto.ProductId);
+            var product = await _context.Products.FirstOrDefaultAsync(item =>
+                item.ProductId == dto.ProductId &&
+                !item.IsDeleted);
 
             if (product == null)
                 return BadRequest("Invalid ProductId");
@@ -101,7 +148,17 @@ namespace IMSBackend.Controllers
             stock.Quantity = dto.Quantity;
             stock.ReservedQuantity = dto.ReservedQuantity;
 
-            _context.SaveChanges();
+            await _context.SaveChangesAsync();
+
+            var change = dto.Quantity - previousQuantity;
+            await _auditLogService.LogAsync(
+                change >= 0 ? "STOCK_ADDED" : "STOCK_REMOVED",
+                "Stock",
+                stock.StockId,
+                change >= 0
+                    ? $"Stock added for {product.Name}"
+                    : $"Stock removed for {product.Name}",
+                "stocks");
 
             return Ok(stock);
         }

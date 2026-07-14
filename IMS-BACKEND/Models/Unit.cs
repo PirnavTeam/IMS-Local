@@ -15,5 +15,11 @@ namespace IMSBackend.Models
 
         [Column("short_name")]
         public string ShortName { get; set; } = string.Empty;
+
+        [Column("is_deleted")]
+        public bool IsDeleted { get; set; } = false;
+
+        public ICollection<PurchaseIndentItem> PurchaseIndentItems { get; set; }
+            = new List<PurchaseIndentItem>();
     }
 }

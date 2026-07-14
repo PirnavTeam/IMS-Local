@@ -52,7 +52,9 @@ namespace IMSBackend.Controllers
                 return BadRequest("Invalid AdjustmentId");
 
             // Check Product
-            var product = _context.Products.Find(dto.ProductId);
+            var product = _context.Products.FirstOrDefault(item =>
+                item.ProductId == dto.ProductId &&
+                !item.IsDeleted);
 
             if (product == null)
                 return BadRequest("Invalid ProductId");
@@ -67,15 +69,75 @@ namespace IMSBackend.Controllers
 
             _context.StockAdjustmentItems.Add(item);
 
-            // OPTIONAL: update stock
-            if (adjustment.AdjustmentType == "increase")
+            var adjustmentType = adjustment.AdjustmentType?.Trim().ToLowerInvariant();
+            var isIncrease = adjustmentType == "increase" || adjustmentType == "adjustment_in";
+            var isDecrease = adjustmentType == "decrease" || adjustmentType == "adjustment_out";
+
+            if (!isIncrease && !isDecrease)
             {
-                product.Stock = (product.Stock ?? 0) + (int)dto.Quantity;
+                return BadRequest("Adjustment type must be increase or decrease.");
             }
-            else if (adjustment.AdjustmentType == "decrease")
+
+            var stock = _context.Stocks.FirstOrDefault(row =>
+                row.ProductId == dto.ProductId &&
+                row.VariantId == dto.VariantId &&
+                row.WarehouseId == adjustment.WarehouseId);
+
+            if (stock == null)
             {
-                product.Stock = (product.Stock ?? 0) - (int)dto.Quantity;
+                if (isDecrease)
+                {
+                    return BadRequest("Insufficient stock for adjustment decrease.");
+                }
+
+                stock = new Stock
+                {
+                    ProductId = dto.ProductId,
+                    VariantId = dto.VariantId,
+                    WarehouseId = adjustment.WarehouseId,
+                    Quantity = 0,
+                    ReservedQuantity = 0
+                };
+                _context.Stocks.Add(stock);
             }
+
+            var openingQty = stock.Quantity;
+            var changeQty = isIncrease ? dto.Quantity : -dto.Quantity;
+            var closingQty = openingQty + changeQty;
+
+            if (closingQty < 0)
+            {
+                return BadRequest("Insufficient stock for adjustment decrease.");
+            }
+
+            stock.Quantity = closingQty;
+            product.UpdatedAt = DateTime.UtcNow;
+
+            _context.StockMovements.Add(new StockMovement
+            {
+                ProductId = dto.ProductId,
+                VariantId = dto.VariantId,
+                WarehouseId = adjustment.WarehouseId,
+                MovementType = "ADJUSTMENT",
+                Quantity = dto.Quantity,
+                ReferenceId = adjustment.AdjustmentId,
+                ReferenceType = isIncrease ? "adjustment_in" : "adjustment_out",
+                Notes = adjustment.Reason,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            _context.StockLedgers.Add(new StockLedger
+            {
+                ProductId = dto.ProductId,
+                VariantId = dto.VariantId,
+                WarehouseId = adjustment.WarehouseId,
+                OpeningQty = openingQty,
+                ChangeQty = changeQty,
+                ClosingQty = closingQty,
+                TransactionType = isIncrease ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT",
+                TransactionId = adjustment.AdjustmentId,
+                CreatedAt = DateTime.UtcNow
+            });
 
             _context.SaveChanges();
 

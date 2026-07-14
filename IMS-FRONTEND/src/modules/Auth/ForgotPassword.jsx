@@ -1,54 +1,59 @@
 import { Mail } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { apiRequest } from '../../api/apiClient'
+import { API_ENDPOINTS } from '../../api/endpoints'
+import {
+  emailInputProps,
+  getEmailError,
+  sanitizeEmailInput,
+} from '../../validators/emailValidator'
+import { getAuthErrorMessage } from './authCopy'
 import './Auth.css'
 
 export default function ForgotPassword() {
   const navigate = useNavigate()
-
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState('')
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  async function handleSubmit(event) {
+    event.preventDefault()
     setError('')
     setSuccess('')
 
     if (!email.trim()) {
-      setError('Please enter your email')
+      setError('Enter your work email.')
+      return
+    }
+
+    const emailError = getEmailError(email, { required: true })
+    if (emailError) {
+      setError(emailError)
       return
     }
 
     try {
       setLoading(true)
+      const result = await apiRequest(API_ENDPOINTS.auth.forgotPassword, {
+        method: 'POST',
+        body: { email: sanitizeEmailInput(email) },
+      })
 
-      // ✅ QUERY PARAM API CALL
-      const res = await fetch(
-        `https://trimestral-flusteredly-patrice.ngrok-free.dev/api/auth/forgot-password?email=${encodeURIComponent(email)}`,
-        {
-          method: 'POST',
-        }
-      )
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.message || 'Failed to process request')
+      if (!result.success) {
+        setError(getAuthErrorMessage(result.error, 'We could not send a code. Try again.'))
         return
       }
 
-      setSuccess('Verification code sent successfully.')
-
-      setTimeout(() => {
+      setSuccess(result.message || 'If the email is registered, a reset code is on its way.')
+      window.setTimeout(() => {
         navigate('/verify-otp', {
-          state: { email },
+          state: { email: sanitizeEmailInput(email) },
         })
-      }, 1200)
-
-    } catch (err) {
-      setError('Something went wrong. Try again.')
+      }, 900)
+    } catch {
+      setError('Connection issue. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -56,52 +61,47 @@ export default function ForgotPassword() {
 
   return (
     <div className="auth-wrapper">
-      
-      {/* LEFT PANEL */}
       <div className="auth-left-panel">
         <div className="brand">
-          <div className="logo">📦</div>
+          <div className="logo">IMS</div>
           <h2>StockPilot IMS</h2>
-          <span>Inventory Management System</span>
+          <span>Account recovery</span>
         </div>
 
-        <h1>Reset your password securely.</h1>
-
-        <p>
-          Enter your registered email and we’ll help you recover your account.
-        </p>
+        <h1>Recover access securely.</h1>
+        <p>We will send a verification code to your registered email.</p>
 
         <div className="features">
-          <div>✔ Secure verification process</div>
-          <div>✔ Quick account recovery</div>
-          <div>✔ Protected user access</div>
+          <div>Email verification</div>
+          <div>Protected reset</div>
+          <div>Quick recovery</div>
         </div>
       </div>
 
-      {/* RIGHT PANEL */}
       <div className="auth-right-panel">
         <div className="login-card">
-          <span className="tag">RESET</span>
+          <span className="tag">Reset</span>
+          <h2>Reset password</h2>
+          <p className="sub">Enter your email to receive a code.</p>
 
-          <h2>Forgot Password</h2>
-          <p className="sub">Enter your email to receive a code</p>
-
-          {error && <div className="error-box">{error}</div>}
-          {success && <div className="success-box">{success}</div>}
+          {error ? <div className="error-box">{error}</div> : null}
+          {success ? <div className="success-box">{success}</div> : null}
 
           <form onSubmit={handleSubmit}>
+            <label className="sr-only" htmlFor="forgot-email">Email address</label>
             <div className="input-box">
               <Mail size={16} />
               <input
-                type="email"
-                placeholder="Enter your email"
+                id="forgot-email"
+                {...emailInputProps}
+                placeholder="Work email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(event) => setEmail(sanitizeEmailInput(event.target.value))}
               />
             </div>
 
-            <button disabled={loading}>
-              {loading ? 'Sending...' : 'Send Code'}
+            <button type="submit" disabled={loading}>
+              {loading ? 'Sending...' : 'Send code'}
             </button>
           </form>
 

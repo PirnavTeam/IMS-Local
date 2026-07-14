@@ -1,58 +1,619 @@
-import { apiRequest } from './apiClient'
+import { apiRequest, getResponseData, getResponseList, resolveApiAssetUrl } from './apiClient'
+import {
+  cachedApiRequest,
+  createApiCacheKey,
+  hasApiCache,
+  invalidateApiCache,
+} from './apiCache'
+import { API_ENDPOINTS } from './endpoints'
+import { isLowStockProduct } from '../utils/helpers'
 
-export function getProducts() {
-  return apiRequest('/products')
+const DEFAULT_LIST_QUERY = { page: 1, pageSize: 500 }
+const CATALOG_CACHE_PREFIX = 'catalog:'
+
+function getCatalogCacheKey(resource, value = 'list') {
+  return createApiCacheKey(`${CATALOG_CACHE_PREFIX}${resource}`, value)
+}
+
+async function runCatalogMutation(request) {
+  const response = await request
+
+  if (response.success) {
+    invalidateCatalogCache()
+  }
+
+  return response
+}
+
+export function invalidateCatalogCache() {
+  invalidateApiCache(CATALOG_CACHE_PREFIX)
+}
+
+export function getProducts(query = {}, options = {}) {
+  const normalizedQuery = {
+    ...DEFAULT_LIST_QUERY,
+    ...query,
+  }
+
+  return cachedApiRequest(
+    getCatalogCacheKey('products', normalizedQuery),
+    () => apiRequest(API_ENDPOINTS.products.list, { query: normalizedQuery }),
+    options,
+  )
 }
 
 export function createFullProduct(data) {
-  return apiRequest('/products/full', {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.products.createFull, {
     method: 'POST',
     body: data,
-  })
+  }))
 }
 
 export function updateProduct(id, data) {
-  return apiRequest(`/products/${id}`, {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.products.byId(id), {
     method: 'PUT',
     body: data,
-  })
+  }))
+}
+
+export function patchProduct(id, data) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.products.byId(id), {
+    method: 'PATCH',
+    body: data,
+  }))
 }
 
 export function deleteProduct(id) {
-  return apiRequest(`/products/${id}`, {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.products.byId(id), {
     method: 'DELETE',
-  })
+  }))
 }
 
-export function getCategories() {
-  return apiRequest('/categories')
+export function uploadProductImage(id, file) {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.products.uploadImage(id), {
+    method: 'POST',
+    body: formData,
+  }))
+}
+
+export async function getCategories(options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('categories'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.categories.list)
+
+    if (!response.success) {
+      return response
+    }
+
+    const meta = getResponseData(response, {})
+
+    return {
+      ...response,
+      meta,
+      data: getResponseList(response, 'categories').map(normalizeCategory),
+    }
+  }, options)
 }
 
 export function createCategory(data) {
-  return apiRequest('/categories', {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.categories.create, {
     method: 'POST',
     body: data,
-  })
+  }))
 }
 
-export function getBrands() {
-  return apiRequest('/brands')
+export async function getMainCategories(options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('mainCategories'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.categories.main)
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'categories').map(normalizeCategory),
+    }
+  }, options)
+}
+
+export async function getSubCategories(parentId, options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('subCategoriesByParent', parentId || 'all'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.categories.sub(parentId))
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'subCategories').map(normalizeSubCategory),
+    }
+  }, options)
+}
+
+export async function getSubCategoryRecords(options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('subCategories'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.subCategories.list, {
+      query: DEFAULT_LIST_QUERY,
+    })
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'subCategories').map(normalizeSubCategory),
+    }
+  }, options)
+}
+
+export async function getProductAttributes(options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('productAttributes'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.productAttributes.list)
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'attributes').map(normalizeAttribute),
+    }
+  }, options)
+}
+
+export async function getAttributeValues(attributeId = '', options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('attributeValues', attributeId || 'all'), async () => {
+    const response = await apiRequest(
+      attributeId
+        ? API_ENDPOINTS.attributeValues.byAttribute(attributeId)
+        : API_ENDPOINTS.attributeValues.list,
+    )
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'attributeValues').map(normalizeAttributeValue),
+    }
+  }, options)
+}
+
+export function updateCategory(id, data) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.categories.byId(id), {
+    method: 'PUT',
+    body: data,
+  }))
+}
+
+export function deleteCategory(id) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.categories.byId(id), {
+    method: 'DELETE',
+  }))
+}
+
+export async function getBrands(options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('brands'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.brands.list)
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'brands').map(normalizeBrand),
+    }
+  }, options)
 }
 
 export function createBrand(data) {
-  return apiRequest('/brands', {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.brands.create, {
     method: 'POST',
     body: data,
-  })
+  }))
 }
 
-export function getUnits() {
-  return apiRequest('/units')
+export function updateBrand(id, data) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.brands.byId(id), {
+    method: 'PUT',
+    body: data,
+  }))
+}
+
+export function deleteBrand(id) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.brands.byId(id), {
+    method: 'DELETE',
+  }))
+}
+
+export async function getUnits(options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('units'), async () => {
+    const response = await apiRequest(API_ENDPOINTS.units.list)
+
+    if (!response.success) {
+      return response
+    }
+
+    return {
+      ...response,
+      data: getResponseList(response, 'units').map(normalizeUnit),
+    }
+  }, options)
 }
 
 export function createUnit(data) {
-  return apiRequest('/units', {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.units.create, {
     method: 'POST',
     body: data,
-  })
+  }))
+}
+
+export function getUnitById(id) {
+  return apiRequest(API_ENDPOINTS.units.byId(id))
+}
+
+export function updateUnit(id, data) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.units.byId(id), {
+    method: 'PUT',
+    body: data,
+  }))
+}
+
+export function deleteUnit(id) {
+  return runCatalogMutation(apiRequest(API_ENDPOINTS.units.byId(id), {
+    method: 'DELETE',
+  }))
+}
+
+getProducts.hasCache = (query = {}) => hasApiCache(getCatalogCacheKey('products', {
+  ...DEFAULT_LIST_QUERY,
+  ...query,
+}))
+getCategories.hasCache = () => hasApiCache(getCatalogCacheKey('categories'))
+getMainCategories.hasCache = () => hasApiCache(getCatalogCacheKey('mainCategories'))
+getSubCategories.hasCache = (parentId = '') => hasApiCache(getCatalogCacheKey('subCategoriesByParent', parentId || 'all'))
+getSubCategoryRecords.hasCache = () => hasApiCache(getCatalogCacheKey('subCategories'))
+getProductAttributes.hasCache = () => hasApiCache(getCatalogCacheKey('productAttributes'))
+getAttributeValues.hasCache = (attributeId = '') => hasApiCache(getCatalogCacheKey('attributeValues', attributeId || 'all'))
+getBrands.hasCache = () => hasApiCache(getCatalogCacheKey('brands'))
+getUnits.hasCache = () => hasApiCache(getCatalogCacheKey('units'))
+
+function normalizeId(value) {
+  return value === undefined || value === null ? '' : String(value)
+}
+
+function findReferenceLabel(items, id, fallback = '') {
+  const match = items.find((item) => String(item.id) === String(id))
+  return match?.label || match?.name || fallback
+}
+
+function normalizeStatusLabel(value, fallback = 'Active') {
+  const rawValue = String(value ?? '').trim()
+
+  if (!rawValue) {
+    return fallback
+  }
+
+  return rawValue
+    .replace(/[_-]+/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (character) => character.toUpperCase())
+}
+
+function readBooleanFlag(value, fallback = false) {
+  if (value === undefined || value === null || value === '') {
+    return fallback
+  }
+
+  if (typeof value === 'boolean') {
+    return value
+  }
+
+  if (typeof value === 'number') {
+    return value === 1
+  }
+
+  const normalizedValue = String(value).trim().toLowerCase()
+  if (['true', '1', 'yes'].includes(normalizedValue)) {
+    return true
+  }
+
+  if (['false', '0', 'no'].includes(normalizedValue)) {
+    return false
+  }
+
+  return fallback
+}
+
+export function normalizeBrand(brand) {
+  const id = normalizeId(brand?.id ?? brand?.brandId ?? brand?.BrandId ?? brand?._id)
+  const name = String(brand?.name ?? brand?.Name ?? '').trim()
+
+  return {
+    ...brand,
+    id,
+    value: id,
+    brandId: id,
+    name,
+    label: name,
+    description: String(brand?.description ?? brand?.Description ?? '').trim(),
+  }
+}
+
+export function normalizeCategory(category) {
+  const id = normalizeId(
+    category?.id ?? category?.categoryId ?? category?.CategoryId ?? category?._id,
+  )
+  const parentId = normalizeId(category?.parentId ?? category?.ParentId)
+  const name = String(category?.name ?? category?.Name ?? '').trim()
+  const rawChildSubCategories =
+    category?.childSubCategories ??
+    category?.ChildSubCategories ??
+    category?.subCategories ??
+    category?.SubCategories ??
+    []
+  const childSubCategories = (Array.isArray(rawChildSubCategories) ? rawChildSubCategories : [])
+    .map(normalizeSubCategory)
+    .filter((item) => item.id && item.name)
+  const subcategoryCount = Number(
+    category?.subcategoryCount ??
+      category?.SubcategoryCount ??
+      category?.subCategoryCount ??
+      childSubCategories.length,
+  )
+
+  return {
+    ...category,
+    id,
+    value: id,
+    categoryId: id,
+    parentId,
+    parentCategoryId: parentId,
+    name,
+    label: name,
+    description: String(category?.description ?? category?.Description ?? '').trim(),
+    status: normalizeStatusLabel(category?.status ?? category?.Status, 'Active'),
+    subcategoryCount: Number.isFinite(subcategoryCount) ? subcategoryCount : childSubCategories.length,
+    childSubCategories,
+  }
+}
+
+export function normalizeSubCategory(subCategory) {
+  const id = normalizeId(
+    subCategory?.id ??
+      subCategory?.subCategoryId ??
+      subCategory?.SubCategoryId ??
+      subCategory?._id,
+  )
+  const categoryId = normalizeId(
+    subCategory?.categoryId ?? subCategory?.CategoryId ?? subCategory?.parentId,
+  )
+  const name = String(subCategory?.name ?? subCategory?.Name ?? '').trim()
+
+  return {
+    ...subCategory,
+    id,
+    value: id,
+    subCategoryId: id,
+    categoryId,
+    parentId: categoryId,
+    name,
+    label: name,
+    description: String(subCategory?.description ?? subCategory?.Description ?? '').trim(),
+    status: normalizeStatusLabel(subCategory?.status ?? subCategory?.Status, 'Active'),
+    createdAt: subCategory?.createdAt ?? subCategory?.CreatedAt ?? '',
+    categoryName: subCategory?.categoryName ?? subCategory?.CategoryName ?? '',
+  }
+}
+
+export function normalizeAttribute(attribute) {
+  const id = normalizeId(attribute?.id ?? attribute?.attributeId ?? attribute?.AttributeId)
+  const name = String(attribute?.name ?? attribute?.Name ?? '').trim()
+
+  return {
+    ...attribute,
+    id,
+    value: id,
+    attributeId: id,
+    name,
+    label: name,
+  }
+}
+
+export function normalizeAttributeValue(attributeValue) {
+  const id = normalizeId(
+    attributeValue?.id ?? attributeValue?.valueId ?? attributeValue?.ValueId,
+  )
+  const attributeId = normalizeId(
+    attributeValue?.attributeId ?? attributeValue?.AttributeId,
+  )
+  const value = String(
+    attributeValue?.value ?? attributeValue?.Value ?? attributeValue?.name ?? '',
+  ).trim()
+
+  return {
+    ...attributeValue,
+    id,
+    value: id,
+    valueId: id,
+    attributeId,
+    name: value,
+    label: value,
+  }
+}
+
+export function normalizeUnit(unit) {
+  const id = normalizeId(unit?.id ?? unit?.unitId ?? unit?.UnitId ?? unit?._id)
+  const name = String(unit?.name ?? unit?.Name ?? '').trim()
+  const shortName = String(
+    unit?.shortName ?? unit?.ShortName ?? unit?.abbreviation ?? unit?.Abbreviation ?? '',
+  ).trim()
+
+  return {
+    ...unit,
+    id,
+    value: id,
+    unitId: id,
+    name,
+    label: name,
+    shortName,
+    abbreviation: shortName,
+  }
+}
+
+export function normalizeProduct(product, references = {}) {
+  const categories = references.categories ?? []
+  const brands = references.brands ?? []
+  const units = references.units ?? []
+  const suppliers = references.suppliers ?? []
+  const warehouses = references.warehouses ?? []
+  const productId = normalizeId(product?.id ?? product?.productId ?? product?.ProductId ?? product?._id)
+  const categoryId = normalizeId(
+    product?.categoryId ?? product?.CategoryId ?? product?.category_id,
+  )
+  const subCategoryId = normalizeId(
+    product?.subCategoryId ?? product?.SubCategoryId ?? product?.sub_category_id,
+  )
+  const brandId = normalizeId(product?.brandId ?? product?.BrandId ?? product?.brand_id)
+  const unitId = normalizeId(product?.unitId ?? product?.UnitId ?? product?.unit_id)
+  const supplierId = normalizeId(product?.supplierId ?? product?.SupplierId ?? product?.supplier_id)
+  const warehouseId = normalizeId(
+    product?.warehouseId ?? product?.WarehouseId ?? product?.warehouse_id,
+  )
+  const stock = Number(product?.stock ?? product?.Stock ?? product?.availableQty ?? 0)
+  const reorderLevel = Number(product?.reorderLevel ?? product?.ReorderLevel ?? product?.reorder_level ?? 0)
+  const rawStatus = String(product?.status ?? 'active').trim().toLowerCase()
+  const isArchived = readBooleanFlag(
+    product?.isArchived ??
+      product?.IsArchived ??
+      product?.is_archived ??
+      undefined,
+    rawStatus === 'archived',
+  )
+  const isLowStock = isLowStockProduct({ stock, reorderLevel, status: rawStatus })
+  const imageUrl = resolveApiAssetUrl(
+    product?.image ?? product?.imageUrl ?? product?.ImageUrl ?? '',
+  )
+
+  return {
+    ...product,
+    id: productId,
+    productId,
+    name: product?.name ?? product?.Name ?? '',
+    sku: product?.sku ?? product?.SKU ?? '',
+    barcode: product?.barcode ?? product?.Barcode ?? '',
+    description: product?.description ?? product?.Description ?? '',
+    categoryId,
+    category: findReferenceLabel(
+      categories,
+      categoryId,
+      product?.categoryName ?? product?.CategoryName ?? product?.category ?? 'Uncategorized',
+    ),
+    subCategoryId,
+    subCategory:
+      product?.subCategoryName ??
+      product?.SubCategoryName ??
+      product?.subCategory ??
+      product?.subcategory ??
+      '',
+    brandId,
+    brand: findReferenceLabel(
+      brands,
+      brandId,
+      product?.brandName ?? product?.BrandName ?? product?.brand ?? 'Generic brand',
+    ),
+    unitId,
+    unit: findReferenceLabel(
+      units,
+      unitId,
+      product?.unitName ?? product?.UnitName ?? product?.unit ?? 'Unit not set',
+    ),
+    supplierId,
+    supplierName: findReferenceLabel(
+      suppliers,
+      supplierId,
+      product?.supplierName ?? product?.SupplierName ?? '',
+    ),
+    warehouseId,
+    warehouseName: findReferenceLabel(
+      warehouses,
+      warehouseId,
+      product?.warehouseName ?? product?.WarehouseName ?? '',
+    ),
+    price: Number(product?.price ?? product?.Price ?? 0),
+    cost: Number(product?.cost ?? product?.costPrice ?? product?.CostPrice ?? 0),
+    costPrice: Number(product?.costPrice ?? product?.CostPrice ?? product?.cost ?? 0),
+    stock,
+    reorderLevel,
+    rawStatus,
+    sourceStatus: rawStatus,
+    isArchived,
+    status:
+      isArchived
+        ? 'Archived'
+        : rawStatus === 'inactive'
+        ? 'Inactive'
+        : isLowStock
+          ? 'Low Stock'
+          : 'Active',
+    image: imageUrl,
+    imageUrl,
+    createdAt: product?.createdAt ?? product?.CreatedAt ?? '',
+    updatedAt: product?.updatedAt ?? product?.UpdatedAt ?? '',
+  }
+}
+
+export async function getProductCatalog(query = {}, options = {}) {
+  return cachedApiRequest(getCatalogCacheKey('productCatalog', query), async () => {
+    const [productsResponse, categoriesResponse, brandsResponse, unitsResponse] =
+      await Promise.all([
+        getProducts(query, options),
+        getCategories(options),
+        getBrands(options),
+        getUnits(options),
+      ])
+
+    if (!productsResponse.success) {
+      return productsResponse
+    }
+
+    const categories = categoriesResponse.success
+      ? getResponseList(categoriesResponse, 'categories').map(normalizeCategory)
+      : []
+    const brands = brandsResponse.success
+      ? getResponseList(brandsResponse, 'brands').map(normalizeBrand)
+      : []
+    const units = unitsResponse.success
+      ? getResponseList(unitsResponse, 'units').map(normalizeUnit)
+      : []
+    const products = getResponseList(productsResponse, 'products').map((product) =>
+      normalizeProduct(product, { categories, brands, units }),
+    )
+
+    return {
+      ...productsResponse,
+      data: products,
+      meta: {
+        categories,
+        brands,
+        units,
+      },
+    }
+  }, options)
+}
+
+getProductCatalog.hasCache = (query = {}) => hasApiCache(getCatalogCacheKey('productCatalog', query))
+
+export const normalizeCatalogReferences = {
+  categories: (items) => items.map(normalizeCategory).filter((item) => item.id && item.name),
+  subCategories: (items) => items.map(normalizeSubCategory).filter((item) => item.id && item.name),
+  brands: (items) => items.map(normalizeBrand).filter((item) => item.id && item.name),
+  units: (items) => items.map(normalizeUnit).filter((item) => item.id && item.name),
 }

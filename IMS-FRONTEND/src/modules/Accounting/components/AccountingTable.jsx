@@ -1,51 +1,51 @@
 import { formatCurrency } from '../../../utils/helpers'
-import StatusBadge from '../../../components/StatusBadge'
-import EmptyState from '../../../components/EmptyState'
+import { DataTable, StatusBadge } from '../../../components/erp'
 
 export default function AccountingTable({ invoices }) {
+  const columns = [
+    {
+      key: 'invoiceNo',
+      label: 'Invoice No',
+      sortable: true,
+      mobilePrimary: true,
+      searchValue: (invoice) =>
+        `${invoice.invoiceNo} ${invoice.invoiceType} ${invoice.partyName} ${invoice.productName} ${invoice.status}`,
+    },
+    { key: 'invoiceType', label: 'Type', sortable: true },
+    { key: 'partyName', label: 'Party', sortable: true },
+    { key: 'productName', label: 'Product', sortable: true },
+    { key: 'warehouseName', label: 'Warehouse', sortable: true },
+    { key: 'quantity', label: 'Quantity', sortable: true },
+    {
+      key: 'amount',
+      label: 'Amount',
+      sortable: true,
+      render: (invoice) => formatCurrency(invoice.amount),
+    },
+    { key: 'date', label: 'Date', sortable: true },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      mobileStatus: true,
+      render: (invoice) => (
+        <StatusBadge type={invoice.status === 'Issued' ? 'active' : 'info'}>
+          {invoice.status}
+        </StatusBadge>
+      ),
+    },
+  ]
+
   return (
     <div className="card">
-      <h2 className="section-title">Invoice Register</h2>
-      <div className="table-wrapper">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Invoice No</th>
-              <th>Type</th>
-              <th>Party</th>
-              <th>Product</th>
-              <th>Warehouse</th>
-              <th>Quantity</th>
-              <th>Amount</th>
-              <th>Date</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.length === 0 ? (
-              <EmptyState colSpan={9} message="No invoices available." />
-            ) : (
-              invoices.map((invoice) => (
-                <tr key={invoice.id}>
-                  <td>{invoice.invoiceNo}</td>
-                  <td>{invoice.invoiceType}</td>
-                  <td>{invoice.partyName}</td>
-                  <td>{invoice.productName}</td>
-                  <td>{invoice.warehouseName}</td>
-                  <td>{invoice.quantity}</td>
-                  <td>{formatCurrency(invoice.amount)}</td>
-                  <td>{invoice.date}</td>
-                  <td>
-                    <StatusBadge type={invoice.status === 'Issued' ? 'active' : 'info'}>
-                      {invoice.status}
-                    </StatusBadge>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        title="Invoice Register"
+        rows={invoices}
+        columns={columns}
+        defaultPageSize={8}
+        searchPlaceholder="Search invoices by number, party, product, type, or status..."
+        emptyMessage="No invoices available."
+      />
     </div>
   )
 }

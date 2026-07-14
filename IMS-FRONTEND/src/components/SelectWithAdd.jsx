@@ -22,6 +22,7 @@ export default function SelectWithAdd(props) {
     addLabel = 'Add New',
     addTitle = 'Quick Add',
     addFields = [],
+    disabled = false,
   } = props
 
   const SelectIcon = icon
@@ -54,12 +55,12 @@ export default function SelectWithAdd(props) {
     setIsAdding((currentValue) => !currentValue)
   }
 
-  function handleQuickAdd() {
+  async function handleQuickAdd() {
     if (!onAddOption || isAddDisabled) {
       return
     }
 
-    const nextOption = onAddOption(draft)
+    const nextOption = await onAddOption(draft)
 
     if (!nextOption?.id) {
       return
@@ -95,6 +96,7 @@ export default function SelectWithAdd(props) {
             placeholder={placeholder}
             error={error}
             showError={showError}
+            disabled={disabled}
           />
         </div>
 
@@ -103,6 +105,7 @@ export default function SelectWithAdd(props) {
             type="button"
             className="button button-secondary select-add__trigger"
             onClick={handleToggleAdd}
+            disabled={disabled}
           >
             <Plus size={16} />
             {buttonLabel}

@@ -1,71 +1,80 @@
-import {
-  LockKeyhole,
-  Mail,
-  User,
-} from 'lucide-react'
+import { LockKeyhole, Mail, User } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { apiRequest } from '../../api/apiClient'
+import { API_ENDPOINTS } from '../../api/endpoints'
+import {
+  emailInputProps,
+  getEmailError,
+  sanitizeEmailInput,
+} from '../../validators/emailValidator'
+import { getAuthErrorMessage } from './authCopy'
 import './Auth.css'
 
 export default function Register() {
   const navigate = useNavigate()
-
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
     confirmPassword: '',
   })
-
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const handleChange = (e) => {
-    const { name, value } = e.target
-    setFormData((prev) => ({ ...prev, [name]: value }))
+  function handleChange(event) {
+    const { name, value } = event.target
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === 'email' ? sanitizeEmailInput(value) : value,
+    }))
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  async function handleSubmit(event) {
+    event.preventDefault()
     setError('')
 
-    if (!formData.name || !formData.email || !formData.password) {
-      setError('All fields are required')
+    if (!formData.name.trim() || !formData.email.trim() || !formData.password) {
+      setError('Complete the required fields.')
+      return
+    }
+
+    const emailError = getEmailError(formData.email, { required: true })
+    if (emailError) {
+      setError(emailError)
+      return
+    }
+
+    if (formData.password.length < 8) {
+      setError('Use at least 8 characters.')
       return
     }
 
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match')
+      setError('Passwords do not match.')
       return
     }
 
     try {
       setLoading(true)
+      const result = await apiRequest(API_ENDPOINTS.auth.register, {
+        method: 'POST',
+        body: {
+          name: formData.name.trim(),
+          email: sanitizeEmailInput(formData.email),
+          password: formData.password,
+          confirmPassword: formData.confirmPassword,
+        },
+      })
 
-      // ✅ DIRECT API CALL
-      const res = await fetch(
-        'https://trimestral-flusteredly-patrice.ngrok-free.dev/api/auth/register',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(formData),
-        }
-      )
-
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.message || 'Registration failed')
+      if (!result.success) {
+        setError(getAuthErrorMessage(result.error, 'We could not create the account. Try again.'))
         return
       }
 
-      // ✅ SUCCESS
-      navigate('/login')
-
-    } catch (err) {
-      setError('Server error. Try again.')
+      navigate('/login', { replace: true })
+    } catch {
+      setError('Connection issue. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -73,57 +82,52 @@ export default function Register() {
 
   return (
     <div className="auth-wrapper">
-      
-      {/* LEFT PANEL */}
       <div className="auth-left-panel">
         <div className="brand">
-          <div className="logo">📦</div>
+          <div className="logo">IMS</div>
           <h2>StockPilot IMS</h2>
           <span>Secure account setup</span>
         </div>
 
-        <h1>Create your account in seconds.</h1>
-
-        <p>
-          Start managing your inventory with a secure and scalable system.
-        </p>
+        <h1>Set up your workspace access.</h1>
+        <p>Create an account for inventory, orders, and stock workflows.</p>
 
         <div className="features">
-          <div>✔ Quick onboarding</div>
-          <div>✔ Secure authentication</div>
-          <div>✔ Role-based access</div>
+          <div>Fast onboarding</div>
+          <div>Role-based access</div>
+          <div>Secure sign-in</div>
         </div>
       </div>
 
-      {/* RIGHT PANEL */}
       <div className="auth-right-panel">
         <div className="login-card">
-          <span className="tag">SIGN UP</span>
+          <span className="tag">Create account</span>
+          <h2>Create account</h2>
+          <p className="sub">Start using StockPilot IMS.</p>
 
-          <h2>Create your account</h2>
-          <p className="sub">Get started with StockPilot IMS</p>
-
-          {error && <div className="error-box">{error}</div>}
+          {error ? <div className="error-box">{error}</div> : null}
 
           <form onSubmit={handleSubmit}>
-            
-            {/* Name */}
+            <label className="sr-only" htmlFor="register-name">Full name</label>
             <div className="input-box">
               <User size={16} />
               <input
+                id="register-name"
                 type="text"
                 name="name"
                 placeholder="Full name"
                 value={formData.name}
                 onChange={handleChange}
+                autoComplete="name"
               />
             </div>
 
-            {/* Email */}
+            <label className="sr-only" htmlFor="register-email">Email address</label>
             <div className="input-box">
               <Mail size={16} />
               <input
-                type="email"
+                id="register-email"
+                {...emailInputProps}
                 name="email"
                 placeholder="Email address"
                 value={formData.email}
@@ -131,38 +135,42 @@ export default function Register() {
               />
             </div>
 
-            {/* Password */}
+            <label className="sr-only" htmlFor="register-password">Password</label>
             <div className="input-box">
               <LockKeyhole size={16} />
               <input
+                id="register-password"
                 type="password"
                 name="password"
                 placeholder="Password"
                 value={formData.password}
                 onChange={handleChange}
+                autoComplete="new-password"
               />
             </div>
 
-            {/* Confirm Password */}
+            <label className="sr-only" htmlFor="register-confirm-password">Confirm password</label>
             <div className="input-box">
               <LockKeyhole size={16} />
               <input
+                id="register-confirm-password"
                 type="password"
                 name="confirmPassword"
                 placeholder="Confirm password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
+                autoComplete="new-password"
               />
             </div>
 
-            <button disabled={loading}>
-              {loading ? 'Creating account...' : 'Create Account'}
+            <button type="submit" disabled={loading}>
+              {loading ? 'Creating...' : 'Create account'}
             </button>
           </form>
 
           <div className="links">
             <span>Already have an account?</span>
-            <Link to="/login">Login</Link>
+            <Link to="/login">Sign in</Link>
           </div>
         </div>
       </div>

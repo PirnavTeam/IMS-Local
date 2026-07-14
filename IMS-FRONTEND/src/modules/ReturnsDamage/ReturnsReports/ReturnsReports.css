@@ -1,0 +1,7 @@
+.redm-reports-screen .redm-chart{min-height:auto;padding:8px 10px;gap:6px}
+.redm-reports-screen .redm-chart h3{font-size:12.5px}
+.redm-reports-screen .redm-chart header span{font-size:10px}
+.redm-reports-screen .redm-chart header{margin-bottom:-2px}
+.redm-reports-screen .redm-chart__rows{gap:5px}
+.redm-reports-screen .redm-chart__rows div{font-size:11px;gap:6px}
+.redm-reports-screen .redm-chart__rows b{height:6px}

@@ -16,31 +16,31 @@ export default function StatsGrid({
   return (
     <div className="stats-grid">
       <StatCard
-        title="Total Products"
+        title="Products"
         value={products.length}
         icon={Package}
-        caption="Active products tracked in the system."
+        caption="Active SKUs in the catalog."
       />
 
       <StatCard
-        title="Low Stock Items"
+        title="Low stock"
         value={lowStock.length}
         icon={AlertTriangle}
         caption="Products at or below reorder level."
       />
 
       <StatCard
-        title="Inventory Value"
+        title="Inventory value"
         value={formatCurrency(inventoryValue)}
         icon={DollarSign}
-        caption="Estimated stock value."
+        caption="Estimated value on hand."
       />
 
       <StatCard
-        title="Total Sales"
+        title="Sales"
         value={sales.length}
         icon={ShoppingCart}
-        caption="Completed and pending sales."
+        caption="Orders recorded in the workspace."
       />
     </div>
   )

@@ -1,0 +1,212 @@
+.logout-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.3);
+  backdrop-filter: blur(4px);
+  /* Modern blur effect */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9900;
+  padding: 20px;
+}
+
+.logout-modal {
+  width: 420px;
+  /* Standard, premium modal width */
+  max-width: 100%;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  padding: 28px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.logout-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #fef2f2;
+  color: #ef4444;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 auto 16px;
+}
+
+.logout-modal h2 {
+  margin: 0 0 8px;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.logout-modal p {
+  margin: 0 0 20px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* API Error Banner styling */
+.logout-api-error {
+  background: #fef2f2;
+  border: 1px solid #fee2e2;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 16px;
+  text-align: left;
+}
+
+.logout-info-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.logout-info-box strong {
+  display: block;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.logout-info-box span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+
+/* ==========================================
+    REAL-WORLD FLEXIBLE ACTIONS LAYOUT
+========================================== */
+.logout-actions {
+  display: flex;
+  flex-direction: column;
+  /* Stack sections for clean hierarchy */
+  gap: 12px;
+}
+
+/* Wrapper for the side-by-side buttons */
+.logout-main-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.logout-actions button {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.logout-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Cancel & Logout Main Controls */
+.logout-cancel-btn,
+.logout-confirm-btn,
+.logout-confirm-all-btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+}
+
+.logout-cancel-btn {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.logout-cancel-btn:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #1e293b;
+  transform: translateY(-0.5px);
+}
+
+.logout-confirm-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: 1px solid #dc2626;
+  box-shadow: 0 1px 2px rgba(220, 38, 38, 0.15);
+}
+
+.logout-confirm-btn:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  transform: translateY(-0.5px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+}
+
+.logout-confirm-all-btn {
+  background: #fff1f2;
+  color: #e11d48;
+  border: 1px solid #fecaca;
+}
+
+.logout-confirm-all-btn:hover:not(:disabled) {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: #be123c;
+  transform: translateY(-0.5px);
+}
+
+/* Dark Theme Support */
+.ims-dark-theme .logout-modal {
+  background: #1e293b;
+  border: 1px solid #334155;
+}
+
+.ims-dark-theme .logout-modal h2 {
+  color: #f8fafc;
+}
+
+.ims-dark-theme .logout-modal p {
+  color: #cbd5e1;
+}
+
+.ims-dark-theme .logout-info-box {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+.ims-dark-theme .logout-info-box strong {
+  color: #f8fafc;
+}
+
+.ims-dark-theme .logout-cancel-btn {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f1f5f9;
+}
+
+.ims-dark-theme .logout-cancel-btn:hover:not(:disabled) {
+  background: #334155;
+}
+
+.ims-dark-theme .logout-all-btn {
+  color: #a78bfa;
+}
+
+.ims-dark-theme .logout-all-btn:hover:not(:disabled) {
+  color: #c084fc;
+}

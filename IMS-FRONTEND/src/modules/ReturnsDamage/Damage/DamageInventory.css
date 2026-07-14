@@ -1,0 +1,1 @@
+.redm-inv-toolbar{grid-template-columns:minmax(240px,1fr) minmax(180px,240px)}@media(max-width:900px){.redm-inv-toolbar{grid-template-columns:1fr}}

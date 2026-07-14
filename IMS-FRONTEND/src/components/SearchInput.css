@@ -1,36 +1,49 @@
 .search-input-container {
-  margin-bottom: 1rem;
+  margin-bottom: 0;
   width: 100%;
+  min-width: 0;
 }
 
 .search-wrapper {
   display: flex;
   align-items: center;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 0 10px;
-  transition: all 0.2s ease;
+  border: 1px solid rgba(203, 213, 225, 0.62);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0 8px;
+  min-height: 36px;
+  min-width: 0;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition),
+    background-color var(--transition);
 }
 
 .search-wrapper:focus-within {
-  border-color: #0ea5e9;
-  box-shadow: 0 0 0 2px rgba(14,165,233,0.15);
+  border-color: rgba(14, 165, 183, 0.42);
+  background: #ffffff;
+  box-shadow:
+    0 0 0 3px rgba(14, 165, 183, 0.08),
+    0 2px 8px rgba(15, 23, 42, 0.032);
 }
 
 .search-wrapper input {
   flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
   box-shadow: none;
-  padding: 10px 6px;
+  padding: 6px 5px;
   background: transparent;
   color: #111827;
+  font-size: 13px;
+  font-weight: 580;
 }
 
 .search-icon {
-  margin-right: 6px;
-  color: #6b7280;
+  margin-right: 5px;
+  color: #7b8797;
 }
 
 .search-wrapper input::placeholder {

@@ -1,0 +1,671 @@
+@import "../Purchases/Purchases.css";
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge--priority-high {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.badge--priority-medium {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.badge--priority-low {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Create Purchase Indent Redesign Styles
+   ────────────────────────────────────────────────────────────────────────── */
+
+.indent-create-container {
+  padding: 24px;
+  max-width: 1320px;
+  margin: 0 auto;
+  font-family: var(--font-sans), sans-serif;
+  color: var(--text);
+}
+
+/* Header bar styling matching premium designs */
+.indent-create-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+  padding-bottom: 16px;
+}
+
+.indent-create-header__title h1 {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.indent-create-header__title p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 4px 0 0 0;
+}
+
+.indent-create-header__actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Redesigned Button Styles */
+.indent-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 680;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 150ms ease;
+  min-height: 40px;
+  border: 1px solid transparent;
+}
+
+.indent-btn--cancel {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.indent-btn--cancel:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+
+.indent-btn--draft {
+  background: #f0fdfa;
+  border-color: #ccfbf1;
+  color: #047857;
+}
+
+.indent-btn--draft:hover {
+  background: #ccfbf1;
+  border-color: #99f6e4;
+  color: #065f46;
+}
+
+.indent-btn--submit {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.indent-btn--submit:hover {
+  background: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.15);
+}
+
+.indent-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* Card layout wrapper */
+.indent-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.indent-card__title {
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--primary); /* Emerald green matching brand theme */
+  margin: 0 0 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Section 1: Grid details */
+.indent-details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px 24px;
+}
+
+@media (max-width: 992px) {
+  .indent-details-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .indent-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.indent-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.indent-field-group label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.indent-field-group label span.required {
+  color: #ef4444;
+}
+
+.indent-input,
+.indent-select {
+  height: 40px;
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 13.5px;
+  transition: all 130ms ease;
+  outline: none;
+}
+
+.indent-input:focus,
+.indent-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.08);
+}
+
+.indent-input:disabled,
+.indent-select:disabled,
+.indent-input[readonly] {
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+  border-color: #e2e8f0;
+}
+
+.indent-field-group--error .indent-input,
+.indent-field-group--error .indent-select {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.indent-field-error {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #b91c1c;
+  margin-top: 4px;
+}
+
+/* Items Card Table styling */
+.indent-items-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.indent-items-table-wrapper {
+  overflow-x: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  width: 100%;
+}
+
+.indent-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+
+.indent-items-table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.indent-items-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.indent-items-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.indent-table-input {
+  height: 36px;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  width: 100%;
+  background: #ffffff;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.indent-table-input:focus {
+  border-color: var(--primary);
+}
+
+.indent-table-input[readonly],
+.indent-table-input:disabled {
+  background: #f8fafc;
+  color: #64748b;
+  border-color: #e2e8f0;
+  cursor: not-allowed;
+}
+
+/* S.No column centering */
+.indent-sno-col {
+  text-align: center;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* Delete Row button style */
+.indent-row-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid #fee2e2;
+  background: #fff5f5;
+  color: #dc2626;
+  cursor: pointer;
+  transition: all 130ms ease;
+}
+
+.indent-row-delete-btn:hover {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Footer summary styling */
+.indent-summary-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 40px;
+  padding: 16px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  border-radius: 0 0 10px 10px;
+}
+
+.indent-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.indent-summary-item strong {
+  font-size: 15px;
+  color: #0f172a;
+  font-weight: 750;
+}
+
+/* Remarks textarea style */
+.indent-remarks-textarea {
+  width: 100%;
+  min-height: 80px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+}
+
+.indent-remarks-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.08);
+}
+
+/* Bulk Action Toolbar Styles matching Users screen selection toolbar */
+.purchases-page__table-card .resource-center__product-style-selection-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  flex-wrap: nowrap !important;
+}
+
+.purchases-page__table-card .resource-center__product-style-selection-summary {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: 0 0 auto !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border: 1px solid #c7d9f3 !important;
+  border-radius: 999px !important;
+  background: #f8fbff !important;
+  color: #111827 !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+
+.purchases-page__table-card .resource-center__product-style-selection-summary svg {
+  color: #0891b2 !important;
+}
+
+.purchases-page__table-card .resource-center__product-style-selection-button {
+  flex: 0 0 auto !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: 8px !important;
+  border-color: #dbe4f0 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  font-size: 13px !important;
+  font-weight: 620 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+
+.purchases-page__table-card .resource-center__product-style-selection-button svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.purchases-page__table-card .resource-center__product-style-selection-button--danger {
+  border-color: #fecaca !important;
+  background: #fff7f7 !important;
+  color: #dc2626 !important;
+}
+
+.purchases-page__table-card .products-data-table--compact .table-component__toolbar:has(.resource-center__product-style-selection-summary) {
+  min-height: 42px !important;
+  padding: 0 8px 4px !important;
+  align-items: center !important;
+}
+
+.purchases-page__table-card tbody tr.is-selected {
+  background: #f8fbff;
+}
+
+/* Checkbox column alignment with the Users table style */
+.purchases-page__table-card .table-component__selection-cell {
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  text-align: center !important;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Edit Purchase Indent Popup Styles
+   ────────────────────────────────────────────────────────────────────────── */
+
+/* Override FormModal header for a cleaner look when showing our inline header */
+.edit-indent-modal .form-modal__header {
+  border-bottom: none !important;
+  background: transparent !important;
+  padding: 8px 16px 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+
+.edit-indent-modal .form-modal__body {
+  padding-top: 0 !important;
+}
+
+.edit-indent-modal .form-modal__dialog {
+  width: min(960px, 100%) !important;
+}
+
+/* Reduce gaps for header and cards in edit modal */
+.edit-indent-modal .indent-create-header {
+  margin-top: 0 !important;
+  margin-bottom: 16px !important;
+  padding-bottom: 12px !important;
+}
+
+.edit-indent-modal .indent-card {
+  margin-bottom: 16px !important;
+}
+
+.edit-indent-modal .indent-create-actions {
+  margin-top: 12px !important;
+  padding-bottom: 16px !important;
+}
+
+/* Table scrollability adjustments */
+.edit-indent-modal .indent-items-table-wrapper {
+  overflow-x: auto !important;
+}
+
+.edit-indent-modal .indent-items-table {
+  min-width: 650px !important;
+}
+
+/* Style SearchableSelect inside the items table */
+.indent-table-searchable-select {
+  width: 100% !important;
+}
+
+.indent-table-searchable-select .searchable-select__trigger {
+  height: 36px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+  border-radius: 6px !important;
+  border: 1px solid #cbd5e1 !important;
+  background-color: #ffffff !important;
+}
+
+.indent-table-searchable-select .searchable-select__trigger:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.08) !important;
+}
+
+/* Style QuantityInput inside the items table */
+.indent-table-field label {
+  display: none !important;
+}
+
+.indent-table-field.field {
+  margin-bottom: 0 !important;
+}
+
+.indent-table-field .input-with-icon {
+  height: 36px !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.indent-table-field input {
+  height: 36px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+  border-radius: 6px !important;
+  text-align: center !important;
+  border: 1px solid #cbd5e1 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.indent-table-field input:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.08) !important;
+  outline: none !important;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Purchase Indent Details Popup Redesign
+   ────────────────────────────────────────────────────────────────────────── */
+
+.purchase-details {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.purchase-details__card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.purchase-details__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .purchase-details__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .purchase-details__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.purchase-details__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.purchase-details__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.purchase-details__value {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.purchase-details__section-title {
+  font-size: 14px;
+  font-weight: 750;
+  color: #0f172a;
+  margin: 0 0 12px 0;
+  border-left: 3px solid var(--primary);
+  padding-left: 8px;
+}
+
+.purchase-details__table-wrapper {
+  max-height: 240px; /* Viewport-based max-height for scrolling */
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  background: #ffffff;
+}
+
+.purchase-details__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  table-layout: fixed;
+}
+
+.purchase-details__table th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.purchase-details__table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  color: #334155;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+.purchase-details__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.purchase-details__table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.purchase-details__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  margin-top: auto;
+}
+
+/* Checkbox cell outline reset to remove the highlighted focus ring/box */
+.purchases-page__table-card .table-component__selection-cell input[type='checkbox']:focus,
+.purchases-page__table-card .table-component__selection-cell input[type='checkbox']:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Ensure selected rows in the purchase indents table have a clean layout and background */
+.purchases-page__table-card tbody tr.is-selected td.table-component__selection-cell {
+  box-shadow: inset 3px 0 0 var(--primary) !important;
+  background-color: var(--primary-soft) !important;
+}

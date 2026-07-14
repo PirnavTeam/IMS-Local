@@ -1,22 +1,15 @@
 import { Bell, Plus } from 'lucide-react'
+import PageHeader from '../../../components/common/PageHeader'
 
 export default function NotificationsHeader({ canCreate, onAdd, extraActions }) {
   return (
-    <div className="page-header">
-      <div className="page-title">
-        <div className="page-title__icon">
-          <Bell size={20} />
-        </div>
-        <div>
-          <h1>Notifications</h1>
-          <p className="page-subtitle">
-            Monitor alerts and system notifications.
-          </p>
-        </div>
-      </div>
-
-      {canCreate || extraActions ? (
-        <div className="page-header__actions">
+    <PageHeader
+      icon={Bell}
+      title="Notifications"
+      description="Monitor operational alerts and system notifications."
+      actions={
+        canCreate || extraActions ? (
+          <>
           {extraActions}
           {canCreate ? (
             <button className="button button-primary" onClick={onAdd}>
@@ -24,8 +17,9 @@ export default function NotificationsHeader({ canCreate, onAdd, extraActions }) 
               Add Alert
             </button>
           ) : null}
-        </div>
-      ) : null}
-    </div>
+          </>
+        ) : null
+      }
+    />
   )
 }

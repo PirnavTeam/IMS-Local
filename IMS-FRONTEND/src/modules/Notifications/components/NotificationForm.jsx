@@ -35,24 +35,66 @@ export default function NotificationForm({ onSubmit, onCancel }) {
       <h2 className="section-title">New Alert</h2>
 
       <form onSubmit={handleSubmit} className="form-grid">
-        <input name="title" onChange={handleChange} />
+        <div className="field">
+          <label htmlFor="notification-title">Title</label>
+          <div className="input-with-icon">
+            <Tag size={16} />
+            <input
+              id="notification-title"
+              name="title"
+              value={formData.title}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
 
         <SearchableSelect
+          id="notification-type"
           name="type"
+          label="Type"
           icon={Bell}
           value={formData.type}
           onChange={handleChange}
           options={['Info', 'Action', 'Critical']}
         />
 
-        <input type="date" name="date" onChange={handleChange} />
+        <div className="field">
+          <label htmlFor="notification-date">Date</label>
+          <div className="input-with-icon">
+            <CalendarDays size={16} />
+            <input
+              id="notification-date"
+              type="date"
+              name="date"
+              value={formData.date}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
 
-        <textarea name="message" onChange={handleChange} />
+        <div className="field field--full">
+          <label htmlFor="notification-message">Message</label>
+          <div className="input-with-icon input-with-icon--textarea">
+            <FileText size={16} />
+            <textarea
+              id="notification-message"
+              name="message"
+              value={formData.message}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
 
-        <button><Save size={16}/>Save</button>
-        <button type="button" onClick={onCancel}>
-          <RotateCcw size={16}/>Cancel
-        </button>
+        <div className="button-row field--full">
+          <button type="submit" className="button button-primary">
+            <Save size={16} />
+            Save Alert
+          </button>
+          <button type="button" className="button" onClick={onCancel}>
+            <RotateCcw size={16} />
+            Cancel
+          </button>
+        </div>
       </form>
     </div>
   )

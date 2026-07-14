@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { IMS_TOAST_EVENT } from './toast'
 import './ToastViewport.css'
 
@@ -37,7 +38,7 @@ export default function ToastViewport() {
     return null
   }
 
-  return (
+  return createPortal(
     <div className="toast-viewport" aria-live="polite" aria-atomic="true">
       {toasts.map((toast) => {
         const Icon = toastIcons[toast.type] ?? toastIcons.info
@@ -56,6 +57,20 @@ export default function ToastViewport() {
                 {toast.title ?? 'Update'}
               </p>
               <p className="toast-viewport__message">{toast.message}</p>
+              {toast.action?.label && typeof toast.action?.onClick === 'function' ? (
+                <button
+                  type="button"
+                  className="toast-viewport__action"
+                  onClick={() => {
+                    toast.action.onClick()
+                    setToasts((currentValue) =>
+                      currentValue.filter((item) => item.id !== toast.id),
+                    )
+                  }}
+                >
+                  {toast.action.label}
+                </button>
+              ) : null}
             </div>
 
             <button
@@ -73,6 +88,7 @@ export default function ToastViewport() {
           </div>
         )
       })}
-    </div>
+    </div>,
+    document.body
   )
 }
